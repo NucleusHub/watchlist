@@ -9,7 +9,7 @@ import { useRegistry } from '@core/useRegistry.js'
 import { useCollections } from '@/composables/useCollections.js'
 import { useOpenSettings } from '@/composables/useOpenSettings.js'
 import { useMovieDNA } from '@/composables/useMovieDNA.js'
-import { getItems, updateItem, deleteItem } from '@/api/watchlist.js'
+import { getItems, updateOptimistic, deleteItem } from '@/api/watchlist.js'
 import { fetchExtras, hasTMDbKey, logoUrl } from '@/api/tmdb.js'
 import { interestCount } from '@/movieDNA/engine.js'
 import { movieDNAUses } from '@/utils/pluginSurfaces.js'
@@ -52,7 +52,6 @@ const FLAME = [
 const item = ref(null)
 const loading = ref(true)
 const extras = ref(null)
-const marking = ref(false)
 const showEdit = ref(false)
 const showManage = ref(false)
 const showProgress = ref(false)
@@ -88,9 +87,8 @@ watch(
 
 async function patch(data) {
   const prev = item.value.collectionIds || []
-  const updated = await updateItem(item.value._id, data)
+  const updated = await updateOptimistic(item.value, data, (next) => (item.value = next))
   if ('collectionIds' in data) applyMembership(prev, updated.collectionIds || [])
-  item.value = updated
   itemsChanged()
   return updated
 }
@@ -147,14 +145,8 @@ function setStatus(status) {
   if (status !== item.value.status) patch({ status })
 }
 
-async function markWatched() {
-  if (marking.value) return
-  marking.value = true
-  try {
-    await patch(markWatchedPatch(item.value))
-  } finally {
-    marking.value = false
-  }
+function markWatched() {
+  patch(markWatchedPatch(item.value))
 }
 
 function resetProgress(scope) {
@@ -264,7 +256,7 @@ function openMenu(e) {
             <Glyph name="checkBold" :sw="3" class="w-4 h-4" />
             {{ t('watchlist.detail.watched') }}
           </div>
-          <button v-else type="button" :disabled="marking" class="wl-btn wl-btn-primary flex-1 !min-h-[52px] !text-base" @click="markWatched">
+          <button v-else type="button" class="wl-btn wl-btn-primary flex-1 !min-h-[52px] !text-base" @click="markWatched">
             <Glyph name="check" :sw="2.75" class="w-4 h-4" />
             {{ t('watchlist.card.markWatched') }}
           </button>

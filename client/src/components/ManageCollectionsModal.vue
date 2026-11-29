@@ -4,7 +4,7 @@ import TemplateModal from '@core/TemplateModal.vue'
 import CollectionSelect from '@/components/CollectionSelect.vue'
 import { useI18n } from '@core/useI18n.js'
 import { useCollections } from '@/composables/useCollections.js'
-import { updateItem } from '@/api/watchlist.js'
+import { updateOptimistic } from '@/api/watchlist.js'
 
 const { t } = useI18n()
 const { applyMembership } = useCollections()
@@ -16,29 +16,27 @@ const props = defineProps({
 const emit = defineEmits(['close', 'updated'])
 
 const selected = ref([])
-const saving = ref(false)
 
 watch(
   () => props.show,
   (val) => {
     if (!val) return
     selected.value = [...(props.item?.collectionIds || []).map(String)]
-    saving.value = false
   },
   { immediate: true }
 )
 
 async function save() {
-  if (!props.item || saving.value) return
-  saving.value = true
+  if (!props.item) return
+  const prev = props.item.collectionIds || []
+  const next = [...selected.value]
+  applyMembership(prev, next)
+  emit('close')
   try {
-    const prev = props.item.collectionIds || []
-    const updated = await updateItem(props.item._id, { collectionIds: selected.value })
-    applyMembership(prev, updated.collectionIds || selected.value)
-    emit('updated', updated)
-    emit('close')
-  } finally {
-    saving.value = false
+    await updateOptimistic(props.item, { collectionIds: next }, (item) => emit('updated', item))
+  } catch (e) {
+    applyMembership(next, prev)
+    throw e
   }
 }
 </script>
@@ -53,7 +51,6 @@ async function save() {
     :title="t('watchlist.collections.manageTitle')"
     :description="item?.title || ''"
     :confirm-label="t('watchlist.collections.save')"
-    :busy="saving"
     body-class="px-5 sm:px-6 py-3"
     @cancel="$emit('close')"
     @confirm="save"

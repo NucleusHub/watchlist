@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { updateItem } from '@/api/watchlist.js'
+import { updateOptimistic } from '@/api/watchlist.js'
 import { searchMulti, fetchTvDetail, buildSeasonProgress } from '@/api/tmdb.js'
 import { deriveStatus } from '@/utils/progress.js'
 import TemplateModal from '@core/TemplateModal.vue'
@@ -17,7 +17,6 @@ const emit = defineEmits(['close', 'updated'])
 
 const seasons = ref([])
 const loading = ref(false)
-const saving = ref(false)
 const loadError = ref(false)
 
 function cloneProgress(sp) {
@@ -121,23 +120,16 @@ function resetAll() {
 
 const allWatched = computed(() => totalEp.value > 0 && watchedEp.value >= totalEp.value)
 
-async function save() {
-  if (saving.value) return
-  saving.value = true
-  try {
-    const seasonProgress = cloneProgress(seasons.value)
-    const patch = {
-      seasonProgress,
-      seasons: seasonProgress.length || props.item.seasons || null,
-      episodes: totalEp.value || props.item.episodes || null,
-      status: deriveStatus(watchedEp.value, totalEp.value),
-    }
-    const updated = await updateItem(props.item._id, patch)
-    emit('updated', updated)
-    emit('close')
-  } finally {
-    saving.value = false
+function save() {
+  const seasonProgress = cloneProgress(seasons.value)
+  const patch = {
+    seasonProgress,
+    seasons: seasonProgress.length || props.item.seasons || null,
+    episodes: totalEp.value || props.item.episodes || null,
+    status: deriveStatus(watchedEp.value, totalEp.value),
   }
+  updateOptimistic(props.item, patch, (next) => emit('updated', next))
+  emit('close')
 }
 </script>
 
@@ -249,10 +241,9 @@ async function save() {
             </button>
             <button
               @click="save"
-              :disabled="saving"
-              class="cursor-pointer ml-auto px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors disabled:opacity-60 disabled:cursor-wait"
+              class="cursor-pointer ml-auto px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors"
             >
-              {{ saving ? t('watchlist.progress.saving') : t('watchlist.progress.save') }}
+              {{ t('watchlist.progress.save') }}
             </button>
           </div>
     </div>

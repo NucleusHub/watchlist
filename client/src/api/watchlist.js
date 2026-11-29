@@ -25,3 +25,22 @@ export async function uploadImage(file) {
   const res = await axios.post('/api/upload', form)
   return res.data.url
 }
+
+const latest = new Map()
+
+// Shows the change at once, then settles on the server's copy (or the old one if the save fails).
+// Only the newest save for an item settles, so quick repeat taps don't flicker back.
+export async function updateOptimistic(item, patch, apply) {
+  const id = item._id
+  const ticket = (latest.get(id) || 0) + 1
+  latest.set(id, ticket)
+  apply({ ...item, ...patch })
+  try {
+    const saved = await updateItem(id, patch)
+    if (latest.get(id) === ticket) apply(saved)
+    return saved
+  } catch (e) {
+    if (latest.get(id) === ticket) apply(item)
+    throw e
+  }
+}

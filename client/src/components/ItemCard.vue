@@ -3,7 +3,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import confetti from 'canvas-confetti'
-import { updateItem, deleteItem } from '@/api/watchlist.js'
+import { updateOptimistic, deleteItem } from '@/api/watchlist.js'
 import { watchedFraction, metaLine, markWatchedPatch } from '@/utils/progress.js'
 import { itemRoute } from '@/utils/routes.js'
 import TemplateModal from '@core/TemplateModal.vue'
@@ -14,6 +14,7 @@ import { useI18n } from '@core/useI18n.js'
 import { useRegistry } from '@core/useRegistry.js'
 import { useOpenSettings } from '@/composables/useOpenSettings.js'
 import { useCollections } from '@/composables/useCollections.js'
+import { itemsChanged } from '@/composables/useItemSheet.js'
 import { resolveTarget, buildOpenUrl } from '@/utils/openTarget.js'
 import { watchlistIndicators } from '@/utils/pluginIndicators.js'
 import { ICONS } from '@core/icons'
@@ -50,24 +51,20 @@ const poster = computed(() => {
 
 const cardRef = ref(null)
 const showConfirm = ref(false)
-const marking = ref(false)
 const showProgress = ref(false)
 
 const openDetail = () => router.push(itemRoute(props.item._id))
 
-async function toggleFavorite() {
-  emit('updated', await updateItem(props.item._id, { favorite: !props.item.favorite }))
+const save = (patch) => updateOptimistic(props.item, patch, (next) => emit('updated', next))
+
+function toggleFavorite() {
+  save({ favorite: !props.item.favorite })
 }
 
-async function markWatched() {
-  if (marking.value || done.value) return
-  marking.value = true
-  try {
-    emit('updated', await updateItem(props.item._id, markWatchedPatch(props.item)))
-    fireConfetti()
-  } finally {
-    marking.value = false
-  }
+function markWatched() {
+  if (done.value) return
+  fireConfetti()
+  save(markWatchedPatch(props.item))
 }
 
 function fireConfetti() {
@@ -84,17 +81,29 @@ function fireConfetti() {
 
 async function confirmDelete() {
   showConfirm.value = false
-  await deleteItem(props.item._id)
-  applyMembership(props.item.collectionIds || [], [])
-  emit('deleted', props.item._id)
+  const { _id, collectionIds = [] } = props.item
+  applyMembership(collectionIds, [])
+  emit('deleted', _id)
+  try {
+    await deleteItem(_id)
+  } catch (e) {
+    applyMembership([], collectionIds)
+    itemsChanged() // reload so the title comes back
+    throw e
+  }
 }
 
 async function removeFromCollection() {
   const prev = props.item.collectionIds || []
   const next = prev.filter((id) => String(id) !== String(props.collectionId))
-  const updated = await updateItem(props.item._id, { collectionIds: next })
-  applyMembership(prev, updated.collectionIds || next)
-  emit('updated', updated)
+  applyMembership(prev, next)
+  try {
+    await save({ collectionIds: next })
+  } catch (e) {
+    applyMembership(next, prev)
+    itemsChanged() // a collection view already dropped the title
+    throw e
+  }
 }
 
 const menu = ref({ show: false, x: 0, y: 0 })
@@ -137,7 +146,6 @@ const openMenu = (e) => (menu.value = { show: true, x: e.clientX, y: e.clientY }
     <div class="flex flex-col gap-2 shrink-0">
       <button
         type="button"
-        :disabled="marking"
         :title="done ? t('watchlist.detail.watched') : t('watchlist.card.markWatched')"
         class="nuc-press cursor-pointer w-7 h-7 rounded-full grid place-items-center"
         :style="done ? { background: STATUS_COLOR.completed } : item.status === 'watching' ? { background: STATUS_COLOR.watching } : { boxShadow: 'inset 0 0 0 1.6px var(--wl-text-2)' }"
@@ -169,7 +177,6 @@ const openMenu = (e) => (menu.value = { show: true, x: e.clientX, y: e.clientY }
 
       <button
         type="button"
-        :disabled="marking"
         :title="done ? t('watchlist.detail.watched') : t('watchlist.card.markWatched')"
         :class="['absolute rounded-full grid place-items-center nuc-press cursor-pointer transition-transform hover:scale-110', compact ? 'top-1.5 left-1.5 w-[26px] h-[26px]' : 'top-2 left-2 w-[30px] h-[30px]']"
         :style="done ? { background: STATUS_COLOR.completed } : item.status === 'watching' ? { background: STATUS_COLOR.watching + 'e6' } : { background: 'rgb(0 0 0 / 0.35)', boxShadow: 'inset 0 0 0 1.6px rgb(255 255 255 / 0.85)' }"
