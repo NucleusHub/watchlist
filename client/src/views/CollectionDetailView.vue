@@ -66,7 +66,7 @@ const coverPosters = computed(() => {
 const menu = ref({ show: false, x: 0, y: 0, items: [] })
 function openMenu(e, kind) {
   const r = e.currentTarget.getBoundingClientRect()
-  const items = kind === 'layout'
+  const entries = kind === 'layout'
     ? LAYOUTS.map((l) => ({ label: t(l.label), icon: gridStyle.value === l.key ? ICONS.check : ' ', action: () => (gridStyle.value = l.key) }))
     : [
         { label: t('watchlist.collections.rename'), icon: ICONS.pencil, action: () => (showRename.value = true) },
@@ -74,7 +74,7 @@ function openMenu(e, kind) {
         { divider: true },
         { label: t('watchlist.collections.delete'), iconTrash: true, danger: true, action: () => (showDeleteCol.value = true) },
       ]
-  menu.value = { show: true, x: r.right - 200, y: r.bottom + 8, items }
+  menu.value = { show: true, x: r.right - 200, y: r.bottom + 8, items: entries }
 }
 
 const searchQuery = ref('')
