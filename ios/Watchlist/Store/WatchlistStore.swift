@@ -21,6 +21,7 @@ final class WatchlistStore {
     /// Goes up on every change, so derived values like MovieDNA can be cached per version.
     @ObservationIgnored private(set) var revision = 0
     @ObservationIgnored var movieDNACache: (revision: Int, dna: MovieDNA)?
+    @ObservationIgnored private var itemsCache: (revision: Int, items: [Item])?
 
     nonisolated static let maxGenres = 12
     nonisolated static let maxGenreLength = 40
@@ -48,7 +49,12 @@ final class WatchlistStore {
 
     /// Newest first, like `getItems`.
     var items: [Item] {
-        document.items.sorted { (Timestamp.millis($0.createdAt) ?? 0) > (Timestamp.millis($1.createdAt) ?? 0) }
+        let all = document.items // read first so views still observe the document
+        if let cache = itemsCache, cache.revision == revision { return cache.items }
+        // Parsing dates inside the comparator cost ~1 s per call at 500 titles; parse once, cache per revision.
+        let sorted = all.map { (Timestamp.millis($0.createdAt) ?? 0, $0) }.sorted { $0.0 > $1.0 }.map(\.1)
+        itemsCache = (revision, sorted)
+        return sorted
     }
 
     var collections: [WatchCollection] {
