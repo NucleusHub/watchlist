@@ -11,7 +11,7 @@ import SegmentPills from '@/ui/SegmentPills.vue'
 import Glyph from '@/ui/Glyph.vue'
 
 const { t } = useI18n()
-const { defaults, setDefault } = useOpenSettings()
+const { defaults, setDefault, localOpen, setLocalOpen } = useOpenSettings()
 
 const kind = ref('movie')
 const KINDS = computed(() => [
@@ -66,6 +66,22 @@ const preview = computed(() => buildOpenUrl(target.value, { title: 'The Matrix',
           <option v-for="fmt in TITLE_FORMATS" :key="fmt.value" :value="fmt.value">{{ fmt.example }}</option>
         </select>
       </label>
+    </WlSection>
+
+    <WlSection :title="t('watchlist.local.onServer')" :footer="t('watchlist.local.openFoot')">
+      <WlRow
+        v-for="mode in ['play', 'ask']"
+        :key="mode"
+        button
+        :icon="mode === 'play' ? 'film' : 'openExternal'"
+        :tint="mode === 'play' ? 'indigo' : 'slate'"
+        :title="t(`watchlist.local.open.${mode}`)"
+        @click="setLocalOpen(mode)"
+      >
+        <template #trailing>
+          <Glyph v-if="localOpen === mode" name="checkBold" :sw="2.75" class="w-4 h-4 text-[var(--wl-accent)]" />
+        </template>
+      </WlRow>
     </WlSection>
   </PageShell>
 </template>

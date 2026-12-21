@@ -29,6 +29,8 @@ const normalizePlacements = (obj) => {
   return out
 }
 
+const LOCAL_OPEN = ['play', 'ask']
+const localOpen = ref('play')
 const defaults = reactive({ movie: DEFAULT(), show: DEFAULT() })
 const searchSources = ref([BUILTIN_SOURCE])
 const pluginPlacements = ref({})
@@ -38,6 +40,7 @@ const accent = ref(loadAccent())
 const snapshot = () => ({
   movie: normalize(defaults.movie),
   show: normalize(defaults.show),
+  localOpen: localOpen.value,
   searchSources: [...searchSources.value],
   pluginPlacements: { ...pluginPlacements.value },
 })
@@ -48,6 +51,7 @@ function loadLocal() {
     if (raw?.movie?.type && raw?.show?.type) {
       defaults.movie = normalize(raw.movie)
       defaults.show = normalize(raw.show)
+      if (LOCAL_OPEN.includes(raw.localOpen)) localOpen.value = raw.localOpen
       if (raw.searchSources) searchSources.value = normalizeSources(raw.searchSources)
       if (raw.pluginPlacements) pluginPlacements.value = normalizePlacements(raw.pluginPlacements)
     }
@@ -84,7 +88,7 @@ async function hydrate() {
   if (hydrated) return
   hydrated = true
   try {
-    const { openDefaults, searchSources: sources, pluginPlacements: placements, tmdbApiKey: key, accent: remote } = await getSettings()
+    const { openDefaults, searchSources: sources, pluginPlacements: placements, tmdbApiKey: key, accent: remote, localOpen: local } = await getSettings()
     if (typeof key === 'string') {
       tmdbApiKey.value = key
       if (key) setTMDbKey(key)
@@ -94,6 +98,7 @@ async function hydrate() {
     if (winner && winner !== accent.value) adoptAccent(winner)
     if (winner && winner === accent.value && !sameAccent(winner, remote)) saveSettings({ accent: winner }).catch(() => {})
     if (touched) return
+    if (LOCAL_OPEN.includes(local)) localOpen.value = local
     if (sources) searchSources.value = normalizeSources(sources)
     if (placements) pluginPlacements.value = normalizePlacements(placements)
     if (openDefaults?.movie?.type && openDefaults?.show?.type) {
@@ -117,6 +122,11 @@ export function useOpenSettings() {
     setDefault(kind, target) {
       touched = true
       defaults[kind] = normalize(target)
+    },
+    localOpen,
+    setLocalOpen(mode) {
+      touched = true
+      localOpen.value = mode
     },
     setSearchSources(ids) {
       touched = true

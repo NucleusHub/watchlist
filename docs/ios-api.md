@@ -20,7 +20,9 @@ Base: `https://<host>/api/watchlist` (JSON). The web Watchlist's Mongo data is t
 | PUT `/collections/:id/order` | `{ itemIds: [] }` | `Collection` (sets `itemOrder`) |
 | POST `/collections/:id/items` | `{ itemIds: [] }` | `{ items, modified }` (adds membership) |
 | DELETE `/collections/:id` | | `{message}`; removes it from items |
-| GET / PUT `/settings` | PUT: `movie`, `show` (OpenTarget), `searchSources`, `pluginPlacements`, `tmdbApiKey`, `accent`, `movieDNA` (all optional) | `{ openDefaults:{movie,show}, searchSources, pluginPlacements, tmdbApiKey, accent, movieDNA }` |
+| GET / PUT `/settings` | PUT: `movie`, `show` (OpenTarget), `localOpen` (`play` or `ask`), `searchSources`, `pluginPlacements`, `tmdbApiKey`, `accent`, `movieDNA` (all optional) | `{ openDefaults:{movie,show}, localOpen, searchSources, pluginPlacements, tmdbApiKey, accent, movieDNA }` |
+| GET `/jellyfin/items/:id` | | `{ available, episodes: [{season, episode, title, duration}] \| null }`; `episodes` is null for a movie. See `local-media.md`. |
+| POST `/jellyfin/items/:id/play` | shows: `{ season, episode }` | `{ url, kind: file \| hls, duration }`; `url` is a signed path on this host, valid 12 h, and needs no auth header |
 
 Item membership is stored on the item (`collectionIds`); change it with PATCH `collectionIds` or the collection `/items` call.
 

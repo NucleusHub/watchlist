@@ -24,6 +24,7 @@ export default createRouter({
     { path: '/settings/sources', name: 'settings-sources', component: () => import('@/views/settings/SearchSourcesView.vue') },
     { path: '/settings/plugins', name: 'settings-plugins', component: () => import('@/views/settings/PluginsView.vue') },
     { path: '/settings/tmdb', name: 'settings-tmdb', component: () => import('@/views/settings/TMDbKeyView.vue') },
+    { path: '/settings/local', name: 'settings-local', component: () => import('@/views/settings/LocalMediaView.vue') },
     { path: '/settings/moviedna', name: 'moviedna', component: () => import('@/views/settings/MovieDNAView.vue') },
   ],
 })

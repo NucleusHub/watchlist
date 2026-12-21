@@ -57,6 +57,7 @@ router.get('/settings', async (req, res) => {
     const doc = await WatchlistSettings.findOne({ profileId: req.profile.profileId }).lean()
     res.json({
       openDefaults: doc?.openDefaults ?? null,
+      localOpen: doc?.localOpen ?? 'play',
       searchSources: doc?.searchSources ?? ['tmdb'],
       pluginPlacements: placementsOut(doc?.pluginPlacements),
       tmdbApiKey: doc?.tmdbApiKey ?? '',
@@ -77,6 +78,7 @@ router.put('/settings', async (req, res) => {
         show: pickOpenTarget(req.body?.show),
       }
     }
+    if (['play', 'ask'].includes(req.body?.localOpen)) $set.localOpen = req.body.localOpen
     if (Array.isArray(req.body?.searchSources)) {
       const ids = req.body.searchSources.filter((s) => typeof s === 'string' && s)
       $set.searchSources = [...new Set(['tmdb', ...ids])]
@@ -103,6 +105,7 @@ router.put('/settings', async (req, res) => {
     ).lean()
     res.json({
       openDefaults: doc.openDefaults,
+      localOpen: doc.localOpen ?? 'play',
       searchSources: doc.searchSources ?? ['tmdb'],
       pluginPlacements: placementsOut(doc.pluginPlacements),
       tmdbApiKey: doc.tmdbApiKey ?? '',

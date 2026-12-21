@@ -30,6 +30,8 @@ const watchlistSettingsSchema = new mongoose.Schema(
       movie: { type: openDefaultSchema, default: () => ({}) },
       show: { type: openDefaultSchema, default: () => ({}) },
     },
+    // What opening a title does when it's on the local server: play it here or ask.
+    localOpen: { type: String, enum: ['play', 'ask'], default: 'play' },
     // Free strings, not an enum: the client ignores unknown source ids.
     searchSources: { type: [String], default: ['tmdb'] },
     // Used by clients that call TMDb directly (iOS, web); the web falls back to its build-time key.
