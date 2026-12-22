@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url'
 import watchlistRoutes from './routes/watchlist.js'
 import collectionsRoutes from './routes/collections.js'
 import newsRoutes from './routes/news.js'
-import jellyfinRoutes, { streamRouter } from './routes/jellyfin.js'
+import { loadPluginRoutes } from './pluginHost.js'
 import WatchlistItem from './models/WatchlistItem.js'
 import { republishOnWrite, startCrossApp } from './crossApp.js'
 import { appDataRouter } from './core/server/appData.js'
@@ -53,8 +53,8 @@ app.get('/api/watchlist/health', (_, res) => res.json({ ok: true }))
 app.use('/api/watchlist', requireAppEnabled('watchlist'))
 app.use('/api/watchlist/collections', collectionsRoutes)
 app.use('/api/watchlist/news', newsRoutes)
-app.use('/api/watchlist/stream', streamRouter)
-app.use('/api/watchlist/jellyfin', jellyfinRoutes)
+const pluginRoutes = express.Router()
+app.use('/api/watchlist/x', pluginRoutes)
 app.use('/api/watchlist', republishOnWrite)
 app.use('/api/watchlist', watchlistRoutes)
 
@@ -76,6 +76,7 @@ mongoose
     console.log('Connected to MongoDB')
     await backfillDateAdded()
     await startCrossApp().catch((err) => console.error('Cross-app start failed:', err))
+    await loadPluginRoutes(pluginRoutes)
     app.listen(PORT, () => console.log(`Server running on port ${PORT}`))
   })
   .catch((err) => {

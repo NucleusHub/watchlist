@@ -35,6 +35,10 @@
 //                               newest first, from the server's fixed feed list (cached ~15 min; refresh=true asks for a new fetch)
 //     personSections            component: <component :is="host.personSections" :person-id :name /> renders what
 //                               other plugins add to a person page
+//     item                      the raw watchlist title whose page this is, null elsewhere or when it isn't added
+//     offerPlay(fn | null)      from an item section: opening the title now runs fn (its poster, or the "ask" choice)
+//     savePlayback(item, { url, position, duration }), markWatched(item, episode?: { season, episode })
+//                               -> Promise of the updated raw title; call reload() when done so the app shows it
 //   kind is 'movie' | 'show'. A plugin never imports app code; it only talks to the host.
 // and may emit:
 //   @changed           the host reloads items (e.g. the plugin added one)
@@ -47,6 +51,10 @@
 //                               "extensions": { "watchlistPages": ["person", "credits"] }. Props: page, arg, host.
 //                               The page id 'person' answers open({type:'person'}); arg is the TMDb person id.
 //   watchlistPersonSection.vue  a section on the person page. Props: personID, name, host
+//   watchlistOverlay.vue        mounted once above the whole app, no props; e.g. a player the plugin opens itself
+//   settings page               "extensions": { "watchlistSettingsPage": "settings" } links that page in Settings → Plugins
+//   player                      "extensions": { "watchlistPlayer": true } says it plays titles here (it calls host.offerPlay),
+//                               so Settings → Open on click offers "play here" or "ask"
 //   header buttons              "extensions": { "watchlistHeaderButtons": [{ "icon": "search", "title": "Label", "page": "id" }] }
 //                               icon is a core icon name; the button opens that page of the plugin with an empty arg
 
@@ -56,6 +64,7 @@ const manifests = import.meta.glob('../../plugins/*/nucleus.plugin.json', { eage
 const modules = import.meta.glob('../../plugins/*/client/watchlistSurface.vue')
 const itemSectionModules = import.meta.glob('../../plugins/*/client/watchlistItemSection.vue')
 const pageModules = import.meta.glob('../../plugins/*/client/watchlistPage.vue')
+const overlayModules = import.meta.glob('../../plugins/*/client/watchlistOverlay.vue')
 const personSectionModules = import.meta.glob('../../plugins/*/client/watchlistPersonSection.vue')
 
 const dirOf = (file) => file.match(/\/plugins\/([^/]+)\//)?.[1]
@@ -108,6 +117,7 @@ function contributions(globbed) {
 
 export const itemSections = contributions(itemSectionModules)
 export const personSections = contributions(personSectionModules)
+export const overlays = contributions(overlayModules)
 
 // One entry per page id the manifest declares; the plugin's single watchlistPage.vue draws all of them.
 export const pages = contributions(pageModules).flatMap(({ manifest: m, ...rest }) =>
@@ -133,8 +143,12 @@ export const movieDNAUses = Object.entries(manifests).flatMap(([file, m]) => {
     : []
 })
 
+export const playerPlugins = Object.entries(manifests)
+  .filter(([, m]) => forWatchlist(m) && m.extensions?.watchlistPlayer === true)
+  .map(([file, m]) => m.id || dirOf(file))
+
 // Every plugin that targets the watchlist, for Settings → Plugins.
 export const watchlistPlugins = Object.entries(manifests)
   .filter(([, m]) => forWatchlist(m))
-  .map(([file, m]) => ({ id: m.id || dirOf(file), name: m.name || m.id || dirOf(file), description: m.description || '', version: m.version || '', author: m.author || '' }))
+  .map(([file, m]) => ({ id: m.id || dirOf(file), name: m.name || m.id || dirOf(file), description: m.description || '', version: m.version || '', author: m.author || '', settingsPage: m.extensions?.watchlistSettingsPage || '' }))
   .sort((a, b) => a.name.localeCompare(b.name))

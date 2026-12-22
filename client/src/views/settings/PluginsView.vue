@@ -5,6 +5,7 @@ import { useI18n } from '@core/useI18n.js'
 import { useRegistry } from '@core/useRegistry.js'
 import { useOpenSettings } from '@/composables/useOpenSettings.js'
 import { watchlistSurfaces, watchlistPlugins } from '@/utils/pluginSurfaces.js'
+import { pageRoute } from '@/utils/routes.js'
 import PageShell from '@/ui/PageShell.vue'
 import WlSection from '@/ui/WlSection.vue'
 import WlRow from '@/ui/WlRow.vue'
@@ -39,6 +40,8 @@ const details = (p) => [p.version && t('watchlist.settings.version', { version: 
         :tint="isPluginEnabled(p.id) ? 'violet' : 'slate'"
         :title="p.name"
         :subtitle="details(p)"
+        :to="p.settingsPage && isPluginEnabled(p.id) ? pageRoute(p.id, p.settingsPage) : null"
+        :chevron="!!p.settingsPage && isPluginEnabled(p.id)"
       >
         <template #trailing>
           <span :class="['wl-tag shrink-0', isPluginEnabled(p.id) ? '!text-[var(--wl-success)]' : '']">

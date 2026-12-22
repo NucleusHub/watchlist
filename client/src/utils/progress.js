@@ -72,6 +72,18 @@ export function markWatchedPatch(item) {
   return patch
 }
 
+// Same for one episode; watching an earlier one again never moves progress back.
+export function episodeWatchedPatch(item, ep) {
+  const patch = { playback: null, lastPage: null }
+  const season = item.seasonProgress?.find((s) => s.seasonNumber === ep.season)
+  if (!season) return patch
+  patch.seasonProgress = item.seasonProgress.map((s) =>
+    s === season ? { ...s, watched: Math.max(s.watched || 0, Math.min(ep.episode, s.episodeCount || ep.episode)) } : s)
+  const { totalEp, watchedEp } = showTotals(patch)
+  patch.status = deriveStatus(watchedEp, totalEp)
+  return patch
+}
+
 // The season being watched: the first unfinished one, or the last once all are done.
 export function currentSeasonIndex(item) {
   const seasons = item.seasonProgress

@@ -13,10 +13,18 @@ const props = defineProps({
   canNavigate: { type: Boolean, default: true },
 })
 
+// playable: a function that plays the title, or null. changed: a plugin saved something on it.
+const emit = defineEmits(['playable', 'changed'])
+
 const { isPluginEnabled } = useRegistry()
 const library = ref([])
 const load = async () => { library.value = await getItems().catch(() => []) }
-const host = useWatchlistHost({ items: () => library.value, changed: load })
+const host = useWatchlistHost({
+  items: () => library.value,
+  changed: () => { load(); emit('changed') },
+  item: () => (props.item._id ? props.item : null),
+  offerPlay: (fn) => emit('playable', fn),
+})
 onMounted(load)
 
 const sections = computed(() => itemSections.filter((s) => isPluginEnabled(s.pluginId)))

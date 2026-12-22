@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
 import TemplateModal from '@core/TemplateModal.vue'
 import FavoriteHeart from '@core/FavoriteHeart.vue'
 import { Spinner, ICONS } from '@core/icons'
@@ -14,9 +14,6 @@ import { fetchExtras, hasTMDbKey, logoUrl } from '@/api/tmdb.js'
 import { interestCount } from '@/movieDNA/engine.js'
 import { movieDNAUses } from '@/utils/pluginSurfaces.js'
 import { resolveTarget, buildOpenUrl } from '@/utils/openTarget.js'
-import { episodeToPlay, parseLocalUrl, parsePlay, resumeAt, sameEpisode } from '@/utils/localPlayback.js'
-import { getLocal } from '@/api/jellyfin.js'
-import { playLocal } from '@/composables/useLocalPlayer.js'
 import { trailerVideos } from '@/utils/trailers.js'
 import {
   showTotals, watchedFraction, remainingMinutes, formatRuntime, metaLine, markWatchedPatch,
@@ -29,10 +26,10 @@ import ItemFormModal from '@/components/ItemFormModal.vue'
 import ManageCollectionsModal from '@/components/ManageCollectionsModal.vue'
 import SeasonProgressModal from '@/components/SeasonProgressModal.vue'
 import { itemsChanged, closeItemSheet } from '@/composables/useItemSheet.js'
+import { isItemLink } from '@/utils/routes.js'
 import GlassCircleButton from '@/ui/GlassCircleButton.vue'
 import WlSection from '@/ui/WlSection.vue'
 import WlRow from '@/ui/WlRow.vue'
-import SegmentPills from '@/ui/SegmentPills.vue'
 import Glyph from '@/ui/Glyph.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import ContextMenu from '@core/ContextMenu.vue'
@@ -42,7 +39,6 @@ const props = defineProps({ id: { type: String, required: true } })
 
 const { t } = useI18n()
 const router = useRouter()
-const route = useRoute()
 const { isPluginEnabled } = useRegistry()
 const { defaults, localOpen } = useOpenSettings()
 const { collections, applyMembership } = useCollections()
@@ -77,39 +73,12 @@ async function load() {
 }
 watch(() => props.id, load, { immediate: true })
 
-// The file on the local server, when there is one: { episodes } or null.
-const local = ref(null)
+// Set while a plugin can play this title here.
+const playHere = shallowRef(null)
 const askOpen = ref(false)
-const showEpisodes = ref(false)
-const season = ref('')
-watch(
-  () => item.value?._id,
-  async (id) => {
-    local.value = null
-    if (!id) return
-    const found = await getLocal(id).catch(() => null)
-    if (id !== item.value?._id || !found?.available) return
-    local.value = found
-    season.value = String(episodeToPlay(item.value, found.episodes)?.season ?? '')
-    // `?play=s1e2` (a saved local link) starts right away.
-    const wanted = parsePlay(route.query.play)
-    if (!wanted) return
-    const { play, ...query } = route.query
-    await router.replace({ path: route.path, query })
-    playHere(found.episodes?.find((e) => sameEpisode(e, wanted)))
-  },
-  { immediate: true }
-)
-const nextUp = computed(() => (local.value ? episodeToPlay(item.value, local.value.episodes) : null))
-const resumeFrom = computed(() => (local.value ? resumeAt(item.value, nextUp.value) : 0))
-const localSeasons = computed(() => [...new Set((local.value?.episodes ?? []).map((e) => e.season))]
-  .map((n) => ({ key: String(n), label: n ? t('watchlist.progress.season', { number: n }) : t('watchlist.local.specials') })))
-const seasonEpisodes = computed(() => (local.value?.episodes ?? []).filter((e) => String(e.season) === season.value))
-const episodeLabel = (e) => [t('watchlist.local.episode', e), e.title].filter(Boolean).join(' · ')
-
-function playHere(episode) {
-  askOpen.value = false
-  playLocal({ item: item.value, episodes: local.value.episodes, episode: episode ?? nextUp.value, onSaved: setItem })
+async function reload() {
+  const all = await getItems().catch(() => [])
+  item.value = all.find((i) => i._id === props.id) ?? item.value
 }
 
 // Trailers and TMDb's description come from TMDb; nothing without a TMDb id or key.
@@ -167,7 +136,7 @@ const targetLabel = computed(() => (target.value?.type === 'custom' ? t('watchli
 
 const resumeUrl = computed(() => {
   const url = item.value?.lastPage || item.value?.playback?.url
-  if (parseLocalUrl(url)) return null
+  if (isItemLink(url)) return null
   return /^https?:\/\//i.test(url || '') ? url : null
 })
 const resumeHost = computed(() => {
@@ -217,14 +186,17 @@ function openLink() {
   askOpen.value = false
   if (openUrl.value) window.open(openUrl.value, '_blank', 'noopener,noreferrer')
 }
-
+function startHere() {
+  askOpen.value = false
+  playHere.value()
+}
 function openPoster() {
-  if (!local.value) openLink()
+  if (!playHere.value) openLink()
   else if (localOpen.value === 'ask' && openUrl.value) askOpen.value = true
-  else playHere()
+  else startHere()
 }
 const posterHint = computed(() => {
-  if (local.value) return t('watchlist.local.play')
+  if (playHere.value) return t('watchlist.local.play')
   return openUrl.value ? t('watchlist.detail.openOn', { target: targetLabel.value }) : undefined
 })
 
@@ -286,7 +258,7 @@ function openMenu(e) {
             <img v-if="item.posterUrl" :src="item.posterUrl" :alt="item.title" class="w-full h-full object-cover" />
             <Glyph v-else :name="isShow ? 'tv' : 'film'" :sw="1" class="w-12 h-12 text-[var(--wl-text-2)]" />
           </div>
-          <span v-if="local" class="absolute bottom-2.5 right-2.5 w-11 h-11 rounded-full grid place-items-center bg-black/55 text-white backdrop-blur-md pointer-events-none">
+          <span v-if="playHere" class="absolute bottom-2.5 right-2.5 w-11 h-11 rounded-full grid place-items-center bg-black/55 text-white backdrop-blur-md pointer-events-none">
             <Glyph name="play" class="w-5 h-5" />
           </span>
         </div>
@@ -352,28 +324,6 @@ function openMenu(e) {
         {{ dnaUnused ? t('watchlist.detail.boostedUnused', { count: boosts }) : t('watchlist.detail.boosted', { count: boosts }) }}
       </RouterLink>
 
-      <WlSection v-if="local" :title="t('watchlist.local.onServer')">
-        <WlRow
-          button
-          icon="film"
-          tint="indigo"
-          :title="resumeFrom ? t('watchlist.local.resume', { time: clock(resumeFrom) }) : t('watchlist.local.play')"
-          :subtitle="nextUp ? episodeLabel(nextUp) : ''"
-          @click="playHere()"
-        />
-        <template v-if="local.episodes">
-          <WlRow button :title="t('watchlist.local.episodes', { count: local.episodes.length })" chevron @click="showEpisodes = !showEpisodes" />
-          <template v-if="showEpisodes">
-            <div v-if="localSeasons.length > 1" class="p-3 overflow-x-auto no-scrollbar">
-              <SegmentPills v-model="season" :items="localSeasons" />
-            </div>
-            <WlRow v-for="e in seasonEpisodes" :key="e.episode" button :title="episodeLabel(e)" @click="playHere(e)">
-              <template #trailing><span class="text-sm tabular-nums text-[var(--wl-text-2)]">{{ clock(e.duration) }}</span></template>
-            </WlRow>
-          </template>
-        </template>
-      </WlSection>
-
       <WlSection v-if="isShow" :title="t('watchlist.progress.label')">
         <button type="button" class="wl-row flex-col !items-stretch !gap-2.5 !py-3.5" @click="showProgress = true">
           <span class="flex items-center gap-2">
@@ -413,7 +363,7 @@ function openMenu(e) {
         </div>
       </WlSection>
 
-      <ItemPluginSections :item="item" />
+      <ItemPluginSections :item="item" @playable="playHere = $event" @changed="reload" />
 
       <WlSection :title="t('watchlist.collections.label')">
         <WlRow v-for="c in itemCollections" :key="c._id" :to="`/collections/${c._id}`" icon="folder" tint="violet" :title="c.name" chevron />
@@ -462,7 +412,7 @@ function openMenu(e) {
 
     <TemplateModal :show="askOpen" header size="xs" :title="t('watchlist.local.askTitle')" body-class="px-5 sm:px-6 pb-5 pt-3" @cancel="askOpen = false">
       <div class="flex flex-col gap-2">
-        <button type="button" class="wl-btn wl-btn-primary" @click="playHere()">{{ t('watchlist.local.play') }}</button>
+        <button type="button" class="wl-btn wl-btn-primary" @click="startHere">{{ t('watchlist.local.play') }}</button>
         <button type="button" class="wl-btn wl-btn-secondary" @click="openLink">{{ t('watchlist.detail.openOn', { target: targetLabel }) }}</button>
       </div>
     </TemplateModal>

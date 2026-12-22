@@ -6,9 +6,10 @@ import { useRegistry } from '@core/useRegistry.js'
 import { createItem, updateItem } from '@/api/watchlist.js'
 import { hasTMDbKey, tmdb } from '@/api/tmdb.js'
 import { BUILTIN_SOURCES } from '@/api/sources.js'
-import { deriveStatus, showTotals } from '@/utils/progress.js'
+import { deriveStatus, episodeWatchedPatch, markWatchedPatch, showTotals } from '@/utils/progress.js'
 import { personSections, pages } from '@/utils/pluginSurfaces.js'
-import { itemRoute, titleRoute, pageRoute } from '@/utils/routes.js'
+import { isItemLink, itemRoute, titleRoute, pageRoute } from '@/utils/routes.js'
+import { itemsChanged } from '@/composables/useItemSheet.js'
 import { playTrailer } from '@/composables/useTrailerPlayer.js'
 import { useMovieDNA } from '@/composables/useMovieDNA.js'
 import { profile, traitsOf, titleKey, isFollowing } from '@/movieDNA/engine.js'
@@ -92,7 +93,7 @@ const creditsCache = new Map()
 const personCache = new Map()
 
 // What the app does for plugin surfaces; the contract is described in utils/pluginSurfaces.js.
-export function useWatchlistHost({ items, changed = () => {} }) {
+export function useWatchlistHost({ items, changed = () => {}, item = () => null, offerPlay = () => {} }) {
   const movieDNA = useMovieDNA()
   const router = useRouter()
   const { t } = useI18n()
@@ -153,6 +154,8 @@ export function useWatchlistHost({ items, changed = () => {} }) {
     get movieDNA() { return pluginDNA.value },
     get library() { return library.value },
     get titles() { return titles.value },
+    get item() { return item() },
+    offerPlay,
     get hasTMDbKey() { return hasTMDbKey.value },
     // Parsed TMDb JSON, e.g. tmdb('/trending/all/week').
     tmdb,
@@ -168,10 +171,27 @@ export function useWatchlistHost({ items, changed = () => {} }) {
       changed()
     },
 
-    // Opens the title's saved page (or watch link) in a new tab.
+    // For plugins that play a title themselves; both take the raw title and return the updated one.
+    savePlayback: (title, playback) => updateItem(title._id, {
+      playback,
+      lastPage: null,
+      lastWatchedAt: new Date().toISOString(),
+      ...(title.status === 'planned' ? { status: 'watching' } : {}),
+    }),
+    markWatched: (title, episode) => updateItem(title._id, {
+      ...(episode ? episodeWatchedPatch(title, episode) : markWatchedPatch(title)),
+      lastWatchedAt: new Date().toISOString(),
+    }),
+    reload() {
+      changed()
+      itemsChanged()
+    },
+
+    // Opens the title's saved page (or watch link) in a new tab; a link to a title here opens in place.
     resume(id) {
       const url = byId(id) && jumpUrl(byId(id))
-      if (url && /^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener')
+      if (isItemLink(url)) router.push({ query: Object.fromEntries(new URL(url).searchParams) })
+      else if (url && /^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener')
     },
 
     openItem: (id) => router.push(itemRoute(id)),

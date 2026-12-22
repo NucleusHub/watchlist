@@ -2,6 +2,8 @@
 // Where clicking a poster's "Open" goes for movies and shows (iOS OpenDefaultsView). Saves as you pick.
 import { ref, computed } from 'vue'
 import { useI18n } from '@core/useI18n.js'
+import { useRegistry } from '@core/useRegistry.js'
+import { playerPlugins } from '@/utils/pluginSurfaces.js'
 import { useOpenSettings } from '@/composables/useOpenSettings.js'
 import { OPEN_OPTIONS, TITLE_FORMATS, buildOpenUrl } from '@/utils/openTarget.js'
 import PageShell from '@/ui/PageShell.vue'
@@ -12,6 +14,8 @@ import Glyph from '@/ui/Glyph.vue'
 
 const { t } = useI18n()
 const { defaults, setDefault, localOpen, setLocalOpen } = useOpenSettings()
+const { isPluginEnabled } = useRegistry()
+const canPlayHere = computed(() => playerPlugins.some(isPluginEnabled))
 
 const kind = ref('movie')
 const KINDS = computed(() => [
@@ -68,7 +72,7 @@ const preview = computed(() => buildOpenUrl(target.value, { title: 'The Matrix',
       </label>
     </WlSection>
 
-    <WlSection :title="t('watchlist.local.onServer')" :footer="t('watchlist.local.openFoot')">
+    <WlSection v-if="canPlayHere" :title="t('watchlist.local.onServer')" :footer="t('watchlist.local.openFoot')">
       <WlRow
         v-for="mode in ['play', 'ask']"
         :key="mode"

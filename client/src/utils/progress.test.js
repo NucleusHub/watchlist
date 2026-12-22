@@ -1,7 +1,7 @@
 // Ported from ios/WatchlistTests/StoreTests.swift (reset and mark watched). Run: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { markWatchedPatch, resetActions, resetPatch, hasProgress, currentSeasonIndex, clock } from './progress.js'
+import { markWatchedPatch, resetActions, resetPatch, hasProgress, currentSeasonIndex, clock, episodeWatchedPatch } from './progress.js'
 
 const show = (extra = {}) => ({
   type: 'show', status: 'watching',
@@ -68,4 +68,13 @@ test('clock', () => {
   assert.equal(clock(1421), '23:41')
   assert.equal(clock(6730), '1:52:10')
   assert.equal(clock(-3), '0:00')
+})
+
+test('finishing an episode moves progress forward, never back', () => {
+  const seasons = (a, b) => [{ seasonNumber: 1, episodeCount: 2, watched: a }, { seasonNumber: 2, episodeCount: 1, watched: b }]
+  const first = episodeWatchedPatch({ seasonProgress: seasons(0, 0) }, { season: 1, episode: 1 })
+  assert.deepEqual([first.seasonProgress[0].watched, first.status, first.playback], [1, 'watching', null])
+  assert.equal(episodeWatchedPatch({ seasonProgress: seasons(2, 0) }, { season: 1, episode: 1 }).seasonProgress[0].watched, 2)
+  assert.equal(episodeWatchedPatch({ seasonProgress: seasons(2, 0) }, { season: 2, episode: 1 }).status, 'completed')
+  assert.equal('seasonProgress' in episodeWatchedPatch({}, { season: 1, episode: 1 }), false)
 })

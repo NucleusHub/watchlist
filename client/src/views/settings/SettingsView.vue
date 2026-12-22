@@ -3,7 +3,6 @@
 import { ref, computed, onMounted } from 'vue'
 import TemplateModal from '@core/TemplateModal.vue'
 import { useI18n } from '@core/useI18n.js'
-import { useAuth } from '@core/auth/useAuth.js'
 import { useRegistry } from '@core/useRegistry.js'
 import { useTheme } from '@core/useTheme.js'
 import { getItems } from '@/api/watchlist.js'
@@ -27,7 +26,6 @@ import DnaGlyph from '@/ui/DnaGlyph.vue'
 import SegmentPills from '@/ui/SegmentPills.vue'
 
 const { t } = useI18n()
-const { profile } = useAuth()
 const { isPluginEnabled } = useRegistry()
 const { theme, setTheme } = useTheme()
 const { defaults, searchSources, tmdbApiKey, accent, setAccent } = useOpenSettings()
@@ -144,7 +142,6 @@ const showReport = ref(false)
       <WlRow to="/settings/open" icon="openExternal" tint="violet" :title="t('watchlist.settings.openOnClick')" :subtitle="`${openLabel('movie')} · ${openLabel('show')}`" chevron />
       <WlRow v-if="sources.length > 1" to="/settings/sources" icon="magnifier" tint="blue" :title="t('watchlist.settings.tabSources')" :subtitle="sourcesSummary" chevron />
       <WlRow to="/settings/plugins" icon="puzzle" tint="indigo" :title="t('watchlist.settings.plugins')" :subtitle="t('watchlist.settings.pluginsCount', { count: watchlistPlugins })" chevron />
-      <WlRow v-if="profile?.role === 'admin'" to="/settings/local" icon="tv" tint="teal" :title="t('watchlist.local.title')" :subtitle="t('watchlist.local.settingsHint')" chevron />
       <WlRow to="/settings/tmdb" icon="key" tint="amber" :title="t('watchlist.settings.tmdbKey')" :subtitle="keySummary" chevron />
       <WlRow :href="TMDB_KEY_URL" icon="globe" tint="blue" :title="t('watchlist.settings.keyGet')" />
     </WlSection>
