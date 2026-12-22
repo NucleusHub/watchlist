@@ -1006,6 +1006,17 @@
         }
       }
     },
+    "Add it to your watchlist to keep your place." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přidejte si titul do watchlistu a zůstane uložené, kde jste skončili."
+          }
+        }
+      }
+    },
     "Add movies and shows you want to see. Search TMDb or type a title." : {
       "localizations" : {
         "cs" : {
@@ -1261,6 +1272,16 @@
         }
       }
     },
+    "Applies to movies and shows a plugin can play from your own files." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platí pro filmy a seriály, které plugin umí přehrát z vašich souborů."
+          }
+        }
+      }
+    },
     "Approve" : {
       "localizations" : {
         "cs" : {
@@ -1325,6 +1346,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vzestupně"
+          }
+        }
+      }
+    },
+    "Ask every time" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaždé se zeptat"
           }
         }
       }
@@ -1482,6 +1513,17 @@
         }
       }
     },
+    "Can't reach your media server" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediální server je nedostupný"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "cs" : {
@@ -1534,6 +1576,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Postava"
+          }
+        }
+      }
+    },
+    "Check that it's on and try again." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkontrolujte, že je zapnutý, a zkuste to znovu."
+          }
+        }
+      }
+    },
+    "Check that it's on, then pull to try again." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkontrolujte, že je zapnutý, a potáhnutím to zkuste znovu."
           }
         }
       }
@@ -1855,6 +1919,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titul se nepodařilo načíst"
+          }
+        }
+      }
+    },
+    "Couldn't play this" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepodařilo se přehrát"
           }
         }
       }
@@ -3138,6 +3213,17 @@
         }
       }
     },
+    "Local" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokální"
+          }
+        }
+      }
+    },
     "Lord of the Rings marathon" : {
       "localizations" : {
         "cs" : {
@@ -3331,6 +3417,17 @@
         }
       }
     },
+    "Movies and shows you add to your media server show up here." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmy a seriály, které přidáte na mediální server, se objeví tady."
+          }
+        }
+      }
+    },
     "Name" : {
       "localizations" : {
         "cs" : {
@@ -3465,6 +3562,17 @@
         }
       }
     },
+    "No movie or show there matches that." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žádný film ani seriál tam neodpovídá."
+          }
+        }
+      }
+    },
     "No plugins" : {
       "localizations" : {
         "cs" : {
@@ -3531,6 +3639,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teď ne"
+          }
+        }
+      }
+    },
+    "Not on your server" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na vašem serveru to není"
           }
         }
       }
@@ -3725,6 +3844,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Na obou stranách, upraveno jinak"
+          }
+        }
+      }
+    },
+    "On your server" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na vašem serveru"
           }
         }
       }
@@ -4030,6 +4160,48 @@
         }
       }
     },
+    "Play" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehrát"
+          }
+        }
+      }
+    },
+    "Play %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehrát %@"
+          }
+        }
+      }
+    },
+    "Play from your server" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehrát z vašeho serveru"
+          }
+        }
+      }
+    },
+    "Play it here" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehrát tady"
+          }
+        }
+      }
+    },
     "Plugin turned off" : {
       "localizations" : {
         "cs" : {
@@ -4249,6 +4421,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Číst dál"
+          }
+        }
+      }
+    },
+    "Recently added" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nedávno přidané"
           }
         }
       }
@@ -4635,6 +4818,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Výsledky ze všech zapnutých zdrojů se při přidávání titulu zobrazí společně."
+          }
+        }
+      }
+    },
+    "Resume at %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokračovat od %@"
           }
         }
       }
@@ -5189,6 +5383,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zvuk"
+          }
+        }
+      }
+    },
+    "Specials" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speciály"
           }
         }
       }
@@ -6320,6 +6525,16 @@
         }
       }
     },
+    "When it's on your server" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Když je na vašem serveru"
+          }
+        }
+      }
+    },
     "Where “Open” takes this title. Default uses the choice in Settings." : {
       "localizations" : {
         "cs" : {
@@ -6452,6 +6667,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "váš odkaz"
+          }
+        }
+      }
+    },
+    "Your media server may be off, or the file can't be played." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediální server může být vypnutý, nebo soubor nejde přehrát."
           }
         }
       }

@@ -1,9 +1,12 @@
+import NucleusPlugins
 import NucleusUI
 import SwiftUI
 
 /// Where tapping "Open" takes movies and shows, unless a title sets its own.
 struct OpenDefaultsView: View {
     @Environment(WatchlistStore.self) private var store
+    @Environment(PluginRegistry.self) private var registry
+    @Environment(AppHost.self) private var host
     @State private var kind: ItemType = .movie
 
     private var target: OpenTarget { store.settings.openDefault(for: kind) ?? OpenTarget() }
@@ -21,6 +24,19 @@ struct OpenDefaultsView: View {
                         }
                     }
                     .buttonStyle(NucleusRowButtonStyle())
+                }
+            }
+            if host.serverURL != nil, !registry.contributions(to: .playSections).isEmpty {
+                NucleusSection("When it's on your server", footer: Text("Applies to movies and shows a plugin can play from your own files.")) {
+                    ForEach(WatchlistSettings.LocalOpen.allCases, id: \.self) { mode in
+                        Button { Haptics.selection(); store.updateSettings { $0.localOpen = mode } } label: {
+                            NucleusRow(mode == .play ? "Play it here" : "Ask every time",
+                                       icon: IconTile(mode == .play ? "play.fill" : "questionmark", tint: mode == .play ? .indigo : .slate)) {
+                                if store.settings.localOpen == mode { Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Nucleus.accent) }
+                            }
+                        }
+                        .buttonStyle(NucleusRowButtonStyle())
+                    }
                 }
             }
             if target.type == .custom {

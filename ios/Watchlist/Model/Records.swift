@@ -413,6 +413,14 @@ struct WatchlistSettings: Codable, Hashable {
         set { raw["searchSources"] = JSONValue(newValue) }
     }
 
+    /// What tapping a title does when a plugin can play it.
+    enum LocalOpen: String, CaseIterable { case play, ask }
+
+    var localOpen: LocalOpen {
+        get { LocalOpen(rawValue: raw["localOpen"]?.string ?? "") ?? .play }
+        set { raw["localOpen"] = .string(newValue.rawValue) }
+    }
+
     func openDefault(for type: ItemType) -> OpenTarget? {
         OpenTarget(raw["openDefaults"]?.object?[type.rawValue])
     }

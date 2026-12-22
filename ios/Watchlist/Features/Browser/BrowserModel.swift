@@ -74,7 +74,7 @@ final class BrowserModel: NSObject {
         home = request.home
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         try? AVAudioSession.sharedInstance().setActive(true)
-        resume = item?.playback
+        resume = item?.playback.flatMap { $0.isLocal ? nil : $0 }
         hasPlayback = resume != nil
         let first = (item?.lastPage ?? resume?.url).flatMap { URL(string: $0) } ?? request.home
         webView.load(URLRequest(url: first))

@@ -58,6 +58,8 @@ struct TitlePreviewView: View {
             .buttonStyle(NucleusPrimaryButtonStyle())
             .padding(.bottom, 24)
 
+        PluginPlaySections(item: item, itemID: nil)
+
         if !overview.isEmpty {
             OverviewSection(text: overview)
         }

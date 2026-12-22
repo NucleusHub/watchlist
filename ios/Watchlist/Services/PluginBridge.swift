@@ -48,6 +48,7 @@ struct HomeSections: View {
         if !sections.isEmpty {
             let context = HomeSectionContext(titles: store.items.map(\.pluginTitle), canResume: preferences.inAppBrowser) { id in
                 guard let item = store.item(id), let page = item.jumpURL else { return }
+                if LocalLink.parse(page.absoluteString) != nil { return navigator.play(id) }
                 navigator.browse(OpenLinks.url(for: item, settings: store.settings) ?? page, item: item)
             } resetActions: { id in
                 store.item(id)?.resetActions ?? []
@@ -75,6 +76,22 @@ struct PluginItemSections: View {
         let given = tmdbID == nil ? PluginCredits(custom: credits) : nil
         let context = ItemSectionContext(kind: type.mediaKind, tmdbID: tmdbID, title: title, host: host, canNavigate: canNavigate, credits: given)
         ForEach(registry.contributions(to: .itemSections), id: \.id) { $0.value.view(context) }
+    }
+}
+
+/// Ways plugins can play a title, under its buttons.
+struct PluginPlaySections: View {
+    let item: Item
+    /// Nil for a title that isn't in the watchlist.
+    let itemID: String?
+    var offerPlay: @MainActor ((@MainActor () -> Void)?) -> Void = { _ in }
+    @Environment(PluginRegistry.self) private var registry
+    @Environment(AppHost.self) private var host
+
+    var body: some View {
+        let context = ItemSectionContext(kind: item.type.mediaKind, tmdbID: item.tmdbId, title: item.title, host: host,
+                                         itemID: itemID, year: item.year, offerPlay: offerPlay)
+        ForEach(registry.contributions(to: .playSections), id: \.id) { $0.value.view(context) }
     }
 }
 

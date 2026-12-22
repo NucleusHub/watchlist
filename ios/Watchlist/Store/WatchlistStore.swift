@@ -157,6 +157,29 @@ final class WatchlistStore {
         }
     }
 
+    /// One episode finished in a player: the season counts up to it, and the saved time is spent.
+    func markWatched(_ id: String, season: Int, episode: Int) {
+        updateItem(id) { item in
+            item.playback = nil
+            item.lastPage = nil
+            guard var seasons = item.seasonProgress, let i = seasons.firstIndex(where: { $0.seasonNumber == season }) else { return }
+            seasons[i].watched = max(seasons[i].watched, min(episode, seasons[i].episodeCount))
+            item.seasonProgress = seasons
+            let totals = item.episodeTotals
+            item.status = Item.status(watched: totals.watched, total: totals.total)
+        }
+    }
+
+    /// Where a file from the server was left; it replaces a web page as the place to go back to.
+    func savePlayback(_ id: String, _ playback: Playback) {
+        updateItem(id) { item in
+            item.playback = playback
+            item.lastPage = nil
+            item.set("lastWatchedAt", .string(Timestamp.now()))
+            if item.status == .planned { item.status = .watching }
+        }
+    }
+
     /// Episodes up to `episode` of one season watched; never takes back ones already watched.
     /// False when the title has no such season.
     @discardableResult

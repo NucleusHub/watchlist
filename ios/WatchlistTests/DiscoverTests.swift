@@ -17,7 +17,7 @@ final class DiscoverTests: XCTestCase {
     }
 
     func testDNATasteSeedsFromStrongTitlesAndExcludesTheLibraryAndRefusals() {
-        let library = [PluginLibraryTitle(kind: .movie, tmdbID: 1, title: "Owned", genres: [], rating: nil, favorite: false, isCompleted: false, finishedAt: nil)]
+        let library = [PluginLibraryTitle(id: "", kind: .movie, tmdbID: 1, title: "Owned", genres: [], rating: nil, favorite: false, isCompleted: false, finishedAt: nil)]
         let taste = Taste.from(dna: dna(genres: [("Drama", 80), ("Horror", -60)],
                                         titles: [PluginTitleTrait(kind: .movie, tmdbID: 603, name: "The Matrix", strength: 90),
                                                  PluginTitleTrait(kind: .movie, tmdbID: 9, name: "Meh", strength: 10)],
@@ -35,7 +35,7 @@ final class DiscoverTests: XCTestCase {
     func testLibraryTasteFavoursRecentWellRatedFinishedTitles() {
         let now = Date()
         func title(_ id: Int, _ genres: [String], rating: Double?, daysAgo: Double, done: Bool = true) -> PluginLibraryTitle {
-            PluginLibraryTitle(kind: .movie, tmdbID: id, title: "T\(id)", genres: genres, rating: rating, favorite: false,
+            PluginLibraryTitle(id: "", kind: .movie, tmdbID: id, title: "T\(id)", genres: genres, rating: rating, favorite: false,
                                isCompleted: done, finishedAt: now.addingTimeInterval(-daysAgo * 86400))
         }
         let taste = Taste.from(library: [title(1, ["Comedy"], rating: 9, daysAgo: 2), title(2, ["Horror"], rating: 2, daysAgo: 1),

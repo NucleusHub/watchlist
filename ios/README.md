@@ -19,7 +19,8 @@ To work on it alongside the app, point `NucleusUI` in `project.yml` at a local c
 
 Search sources and the "Jump back in" section are plugins. `NucleusPlugins` (`nucleus-native-plugins`) is the shared
 loader, `WatchlistPluginKit` (`../plugin-kit`) is Watchlist's contract (`SearchSource`, `HomeSection`), and the plugins are
-`plugins/anime-source` and `plugins/jump-back-in`. All are local packages in `project.yml`. `WatchlistApp` installs plugins; Settings → Plugins switches them, Settings → Search sources
+`plugins/anime-source` and `plugins/jump-back-in`. `plugins/local-media` plays files from the Jellyfin server connected on the web;
+its UI tests need `TEST_RUNNER_LOCAL_SERVER` and `TEST_RUNNER_LOCAL_TOKEN` and are skipped without them. All are local packages in `project.yml`. `WatchlistApp` installs plugins; Settings → Plugins switches them, Settings → Search sources
 picks which sources the add screen searches.
 
 ## Layout
@@ -52,7 +53,7 @@ English strings are in the Swift code. Czech is in `design/cs.py`; edit it and r
 ## Debug launch arguments
 
 `-resetAll`, `-sampleData`, `-sampleJump` (three titles to jump back into), `-skipWelcome`, `-appearance light|dark`, `-grid list|big|small`,
-`-animeSource` (search Kitsu too), `-route settings|sources|plugins|stats|item|collection|add|edit|seasons|tour|signin`. `ScreenshotTests` uses them to capture every screen
+`-animeSource` (search Kitsu too), `-pluginServer <url> <session token>` (plugins talk to it without signing in), `-route settings|sources|plugins|stats|item|collection|add|edit|seasons|tour|signin`. `ScreenshotTests` uses them to capture every screen
 (set `TEST_RUNNER_SHOT_DIR` to keep the images).
 
 ## Servers

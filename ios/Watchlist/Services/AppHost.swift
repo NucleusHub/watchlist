@@ -12,6 +12,7 @@ final class AppHost: WatchlistHost {
     @ObservationIgnored private let store: WatchlistStore
     @ObservationIgnored private let navigator: Navigator
     @ObservationIgnored private let registry: PluginRegistry
+    @ObservationIgnored private let auth: NucleusID?
     @ObservationIgnored private var people: [Int: PluginPerson] = [:]
     /// Plugins read these in their view bodies, so they're built once per change, not once per redraw.
     @ObservationIgnored private var libraryCache: (revision: Int, value: [PluginLibraryTitle])?
@@ -19,10 +20,11 @@ final class AppHost: WatchlistHost {
     /// The hidden player plugins' trailers play through; RootView keeps it in the window and handles failures.
     let trailers = TrailerPlayer()
 
-    init(store: WatchlistStore, navigator: Navigator, registry: PluginRegistry) {
+    init(store: WatchlistStore, navigator: Navigator, registry: PluginRegistry, auth: NucleusID? = nil) {
         self.store = store
         self.navigator = navigator
         self.registry = registry
+        self.auth = auth
     }
 
     private var apiKey: String { store.settings.tmdbApiKey }
@@ -56,6 +58,8 @@ final class AppHost: WatchlistHost {
             } else {
                 navigator.open(.preview(ItemType(kind), tmdbID))
             }
+        case .item(let id):
+            navigator.open(.item(id))
         case .page(let id, let argument):
             guard hasPage(id) else { return }
             navigator.open(.pluginPage(id: id, argument: argument))
@@ -115,7 +119,7 @@ final class AppHost: WatchlistHost {
         if let cache = libraryCache, cache.revision == store.revision { return cache.value }
         let value = items.map { item in
             let finished = (item.completedAt ?? item.updatedAt).flatMap(Timestamp.date)
-            return PluginLibraryTitle(kind: item.type.mediaKind, tmdbID: item.tmdbId, title: item.title, genres: item.genres,
+            return PluginLibraryTitle(id: item.id, kind: item.type.mediaKind, tmdbID: item.tmdbId, title: item.title, genres: item.genres,
                                       rating: item.rating, favorite: item.favorite, isCompleted: item.isCompleted, finishedAt: finished)
         }
         libraryCache = (store.revision, value)
@@ -137,6 +141,62 @@ final class AppHost: WatchlistHost {
         let context = PersonSectionContext(personID: personID, name: name, host: self)
         let sections = registry.contributions(to: .personSections)
         return AnyView(ForEach(sections, id: \.id) { $0.value.view(context) })
+    }
+
+    var serverURL: URL? {
+        #if DEBUG
+        if let debug = DebugLaunch.pluginServer { return debug.url }
+        #endif
+        return auth?.isSignedIn == true ? NucleusID.origin : nil
+    }
+
+    func server(_ plugin: String, _ path: String, method: String, query: [String: String], body: Data?) async throws -> Data {
+        guard path.hasPrefix("/"), !path.contains(".."), !path.contains("?") else { throw URLError(.badURL) }
+        guard let origin = serverURL else { throw URLError(.userAuthenticationRequired) }
+        var url = origin.appending(path: "api/watchlist/x/\(plugin)\(path)")
+        if !query.isEmpty { url.append(queryItems: query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }) }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        if let body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        let (data, response) = try await send(request)
+        guard (200..<300).contains(response.statusCode) else {
+            let code = (try? JSONDecoder().decode(JSONValue.self, from: data))?.object?["code"]?.string
+            throw PluginServerError(status: response.statusCode, code: code)
+        }
+        return data
+    }
+
+    private func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        #if DEBUG
+        if let debug = DebugLaunch.pluginServer {
+            var request = request
+            request.setValue("nucleus_token=\(debug.token)", forHTTPHeaderField: "Cookie")
+            let (data, response) = try await URLSession.shared.data(for: request)
+            return (data, response as! HTTPURLResponse)
+        }
+        #endif
+        guard let auth else { throw URLError(.userAuthenticationRequired) }
+        return try await auth.authorized(request)
+    }
+
+    func progress(of itemID: String) -> PluginProgress? {
+        guard let item = store.item(itemID) else { return nil }
+        let watched = Dictionary((item.seasonProgress ?? []).map { ($0.seasonNumber, $0.watched) }, uniquingKeysWith: max)
+        guard let playback = item.playback, let spot = LocalLink.parse(playback.url) else { return PluginProgress(watched: watched) }
+        return PluginProgress(episode: spot.episode, resume: .init(position: playback.position, duration: playback.duration), watched: watched)
+    }
+
+    func savePosition(_ resume: PluginTitle.Resume, episode: PluginTitle.Episode?, of itemID: String) {
+        guard let origin = serverURL, resume.duration > 0 else { return }
+        let url = LocalLink.url(origin: origin, itemID: itemID, episode: episode)
+        store.savePlayback(itemID, Playback(url: url, position: resume.position, duration: resume.duration))
+    }
+
+    func markWatched(_ itemID: String, episode: PluginTitle.Episode?) {
+        if let episode { store.markWatched(itemID, season: episode.season, episode: episode.episode) } else { store.markWatched(itemID) }
     }
 
     func playTrailer(_ youTubeKey: String) { trailers.play(youTubeKey) }

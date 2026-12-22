@@ -164,6 +164,8 @@ enum WatchlistAPI {
         let extra = (raw["searchSources"]?.array?.compactMap(\.string) ?? []).filter { !$0.isEmpty && seen.insert($0).inserted }
         o["searchSources"] = .array((["tmdb"] + extra).map(JSONValue.string))
         o["pluginPlacements"] = .object((raw["pluginPlacements"]?.object ?? [:]).filter { ["tab", "panel", "hidden"].contains($0.value.string ?? "") })
+        // Only once it's known, so a device that never heard of it takes the server's choice instead of resetting it.
+        if let open = raw["localOpen"]?.string { o["localOpen"] = .string(open) }
         o["tmdbApiKey"] = .string((raw["tmdbApiKey"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
         if let a = raw["accent"]?.object, let id = a["id"]?.string, !id.isEmpty {
             o["accent"] = .object(["id": .string(id), "custom": JSONValue(a["custom"]?.string), "updatedAt": a["updatedAt"] ?? .null])
@@ -186,7 +188,7 @@ enum WatchlistAPI {
         if let d = server["openDefaults"]?.object {
             s.raw["openDefaults"] = .object(d.filter { $0.key == "movie" || $0.key == "show" })
         }
-        for key in ["searchSources", "pluginPlacements", "tmdbApiKey"] { if let v = server[key] { s.raw[key] = v } }
+        for key in ["searchSources", "pluginPlacements", "tmdbApiKey", "localOpen"] { if let v = server[key] { s.raw[key] = v } }
         if let a = server["accent"], a.object != nil { s.raw["accent"] = a }
         if let d = server["movieDNA"], d.object != nil { s.raw["movieDNA"] = d }
         return s

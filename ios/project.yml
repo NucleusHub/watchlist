@@ -26,6 +26,8 @@ packages:
     path: ../../../plugins/discover
   NewsPlugin:
     path: ../../../plugins/news
+  LocalMediaPlugin:
+    path: ../../../plugins/local-media
 
 settings:
   base:
@@ -50,6 +52,7 @@ targets:
       - package: CastAndCrewPlugin
       - package: DiscoverPlugin
       - package: NewsPlugin
+      - package: LocalMediaPlugin
       - target: WatchlistWatch
     settings:
       base:
@@ -139,6 +142,7 @@ targets:
       - package: CastAndCrewPlugin
       - package: DiscoverPlugin
       - package: NewsPlugin
+      - package: LocalMediaPlugin
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

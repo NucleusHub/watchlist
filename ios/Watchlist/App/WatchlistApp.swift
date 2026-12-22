@@ -1,5 +1,6 @@
 import AnimeSourcePlugin
 import JumpBackInPlugin
+import LocalMediaPlugin
 import CastAndCrewPlugin
 import DiscoverPlugin
 import NewsPlugin
@@ -37,10 +38,11 @@ struct WatchlistApp: App {
         plugins.install(CastAndCrewPlugin())
         plugins.install(DiscoverPlugin())
         plugins.install(NewsPlugin())
+        plugins.install(LocalMediaPlugin())
         _plugins = State(initialValue: plugins)
         let navigator = Navigator()
         _navigator = State(initialValue: navigator)
-        _host = State(initialValue: AppHost(store: store, navigator: navigator, registry: plugins))
+        _host = State(initialValue: AppHost(store: store, navigator: navigator, registry: plugins, auth: auth))
         watch = PhoneWatchBridge(store: store)
         Haptics.warmUp()
         FrameMonitor.shared.start()
@@ -81,6 +83,17 @@ enum DebugLaunch {
         ProcessInfo.processInfo.arguments.contains("-samplePeople")
         #else
         false
+        #endif
+    }
+
+    /// Plugins talk to this server without signing in: `-pluginServer http://127.0.0.1:13000 <session token>`.
+    static var pluginServer: (url: URL, token: String)? {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-pluginServer"), i + 2 < args.count, let url = URL(string: args[i + 1]) else { return nil }
+        return (url, args[i + 2])
+        #else
+        nil
         #endif
     }
 

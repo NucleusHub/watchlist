@@ -9,12 +9,18 @@ enum HomeTab: Hashable {
     case plugin(String)
 }
 
+private struct TabsKey: Equatable {
+    let server: URL?
+    let active: Bool
+}
+
 /// Watchlist and Collections under one header, with the search bar at the bottom (Shell's layout).
 struct HomeView: View {
     @Environment(WatchlistStore.self) private var store
     @Environment(Navigator.self) private var navigator
     @Environment(PluginRegistry.self) private var registry
     @Environment(AppHost.self) private var host
+    @Environment(\.scenePhase) private var scenePhase
     @State private var tab: HomeTab = .watchlist
     /// Shared by the pages and the pills, so the pill slides with the finger.
     @State private var progress = CarouselProgress()
@@ -33,9 +39,12 @@ struct HomeView: View {
                     pager
                         .opacity(searching ? 0 : 1)
                         .allowsHitTesting(!searching)
+                        .accessibilityHidden(searching)
                     if searching {
-                        SearchResults(query: query, tab: tab)
-                            .contentMargins(.bottom, 84, for: .scrollContent)
+                        Group {
+                            if let results = pluginSearch { results } else { SearchResults(query: query, tab: tab) }
+                        }
+                        .contentMargins(.bottom, 84, for: .scrollContent)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -55,8 +64,16 @@ struct HomeView: View {
         .toolbar(.hidden, for: .navigationBar)
         .onChange(of: tab) { _, _ in query = "" }
         .onAppear { if let id = DebugLaunch.homeTab, tabs.contains(.plugin(id)) { tab = .plugin(id) } }
+        // Signing in or out changes what the server has for the tabs, and so does coming back later.
+        .task(id: TabsKey(server: host.serverURL, active: scenePhase == .active)) {
+            guard scenePhase == .active else { return }
+            for tab in registry.contributions(to: .homeTabs) { await tab.value.refresh(host: host) }
+        }
         // A plugin turned off while its tab was open.
-        .onChange(of: tabs) { _, now in if !now.contains(tab) { tab = .watchlist } }
+        .onChange(of: tabs) { _, now in
+            if !now.contains(tab) { tab = .watchlist }
+            if let id = DebugLaunch.homeTab, now.contains(.plugin(id)) { tab = .plugin(id) }
+        }
     }
 
     /// Every page side by side and always loaded; it follows the finger and settles on a page.
@@ -70,7 +87,15 @@ struct HomeView: View {
         }
     }
 
-    private var pluginTabs: [PluginContribution<any PluginTab>] { registry.contributions(to: .homeTabs) }
+    private var pluginTabs: [PluginContribution<any PluginTab>] {
+        registry.contributions(to: .homeTabs).filter { $0.value.isAvailable(host: host) }
+    }
+
+    /// Results of the open tab's own search, if it has one.
+    private var pluginSearch: AnyView? {
+        guard case .plugin(let id) = tab else { return nil }
+        return pluginTabs.first { $0.id == id }?.value.search(query, host: host)
+    }
 
     /// Plugin tabs on the left, Watchlist in the middle where Home opens, Collections on the right.
     private var tabs: [HomeTab] { pluginTabs.map { .plugin($0.id) } + [.watchlist, .collections] }

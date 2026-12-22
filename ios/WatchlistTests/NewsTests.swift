@@ -36,7 +36,7 @@ final class NewsTests: XCTestCase {
     func testReasonsPreferFollowsThenTheWatchlist() {
         let dna = PluginMovieDNA(enabled: true, genres: [], titles: [],
                                  people: [PluginPersonTrait(personID: 1, name: "Denis Villeneuve", strength: 76, followed: true)], notInterested: [])
-        let library = [PluginLibraryTitle(kind: .movie, tmdbID: 1, title: "Dune: Part Two", genres: [], rating: nil, favorite: false, isCompleted: false, finishedAt: nil)]
+        let library = [PluginLibraryTitle(id: "", kind: .movie, tmdbID: 1, title: "Dune: Part Two", genres: [], rating: nil, favorite: false, isCompleted: false, finishedAt: nil)]
         let interests = NewsInterests(dna: dna, library: library)
         XCTAssertEqual(interests.reason(for: article("Denis Villeneuve on ‘Dune: Part Two’")), .following("Denis Villeneuve"))
         XCTAssertEqual(interests.reason(for: article("Box office", summary: "Dune: Part Two holds")), .watchlist("Dune: Part Two"))

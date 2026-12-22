@@ -15,6 +15,9 @@ struct ItemDetailView: View {
     @State private var confirmingReset = false
     @State private var extras: TMDb.Extras?
     @State private var trailers = TrailerPlayer()
+    /// Set while a plugin can play this title.
+    @State private var playOffer: (@MainActor () -> Void)?
+    @State private var askingWhere = false
 
     var body: some View {
         if let item = store.item(itemID) {
@@ -37,6 +40,13 @@ struct ItemDetailView: View {
             .modifier(ResetProgressDialog(item: item, isPresented: $confirmingReset))
             .task(id: "\(item.type.rawValue):\(item.tmdbId ?? 0):\(store.settings.tmdbApiKey):\(item.trailerUrl ?? "")") { await loadExtras(item) }
             .trailerHost(trailers)
+            .confirmationDialog(Text(verbatim: item.title), isPresented: $askingWhere, titleVisibility: .visible) {
+                Button("Play from your server") { playOffer?() }
+                if let url = OpenLinks.url(for: item, settings: store.settings) {
+                    Button("Open on \(OpenLinks.target(for: item, settings: store.settings).type.label)") { open(url, item) }
+                }
+            }
+            .onDisappear { if navigator.autoplay == itemID { navigator.autoplay = nil } }
         } else {
             NucleusPage {
                 NucleusEmptyState("film", title: "Title not found", message: "It may have been deleted on another device.")
@@ -53,7 +63,7 @@ struct ItemDetailView: View {
                 .aspectRatio(2 / 3, contentMode: .fit)
                 .frame(maxWidth: 220)
                 .shadow(color: .black.opacity(0.35), radius: 24, y: 14)
-                .onTapGesture { if let url = OpenLinks.url(for: item, settings: store.settings) { open(url, item) } }
+                .onTapGesture { openTitle(item) }
             Text(verbatim: item.title)
                 .font(.system(size: 26, weight: .bold))
                 .tracking(-0.4)
@@ -101,6 +111,13 @@ struct ItemDetailView: View {
 
         if boosts > 0 {
             interestNote(boosts)
+        }
+
+        PluginPlaySections(item: item, itemID: itemID) { play in
+            playOffer = play
+            guard let play, navigator.autoplay == itemID else { return }
+            navigator.autoplay = nil
+            play()
         }
 
         if item.isShow {
@@ -189,13 +206,14 @@ struct ItemDetailView: View {
         }
 
         NucleusSection {
-            if let page = item.lastPage ?? item.playback?.url, let url = URL(string: page), preferences.inAppBrowser {
+            if let page = item.lastPage ?? item.playback?.url, let url = URL(string: page), LocalLink.parse(page) == nil, preferences.inAppBrowser {
+                let playback = item.playback.flatMap { $0.isLocal ? nil : $0 }
                 Button { navigator.browse(url, item: item) } label: {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Text("Continue watching").font(.system(size: 16)).foregroundStyle(Nucleus.primaryText)
                             Spacer()
-                            if let playback = item.playback {
+                            if let playback {
                                 Text(verbatim: "\(PlaybackTime.clock(playback.position)) / \(PlaybackTime.clock(playback.duration))")
                                     .font(.system(size: 14).monospacedDigit()).foregroundStyle(Nucleus.secondaryText)
                             } else {
@@ -203,7 +221,7 @@ struct ItemDetailView: View {
                                     .font(.system(size: 14)).foregroundStyle(Nucleus.secondaryText)
                             }
                         }
-                        if let playback = item.playback { ProgressView(value: playback.fraction).tint(WatchStatus.watching.color) }
+                        if let playback { ProgressView(value: playback.fraction).tint(WatchStatus.watching.color) }
                     }
                     .padding(.horizontal, 16).padding(.vertical, 14).contentShape(Rectangle())
                 }
@@ -284,6 +302,16 @@ struct ItemDetailView: View {
         }
         let tmdb = extras?.videos ?? []
         return (own.map { [$0] } ?? []) + tmdb.filter { $0.key != own?.key }
+    }
+
+    /// Tapping the poster: the file on the server when there is one, otherwise the title's link.
+    private func openTitle(_ item: Item) {
+        let url = OpenLinks.url(for: item, settings: store.settings)
+        if let playOffer {
+            if store.settings.localOpen == .ask, url != nil { askingWhere = true } else { playOffer() }
+        } else if let url {
+            open(url, item)
+        }
     }
 
     private func open(_ url: URL, _ item: Item) {

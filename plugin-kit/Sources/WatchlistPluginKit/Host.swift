@@ -113,6 +113,8 @@ public enum HostDestination: Hashable, Sendable {
     case person(Int)
     /// The title's page if it's in the library, otherwise a preview it can be added from.
     case title(MediaKind, Int)
+    /// A title in the watchlist, by its id.
+    case item(String)
     /// Another page of the same plugin.
     case page(id: String, argument: String)
     /// A web page: the default browser, or the app's own when `inApp`.
@@ -148,6 +150,16 @@ public protocol WatchlistHost: AnyObject, Sendable {
     var trailerLoadingKey: String? { get }
     /// What other plugins add to a person's page (news mentions, ...), for the plugin that draws that page.
     func personSections(personID: Int, name: String) -> AnyView
+
+    /// The person's server; nil when they aren't signed in.
+    var serverURL: URL? { get }
+    /// Calls a plugin's own routes on that server, signed in as the person. Throws `PluginServerError` for an error response.
+    func server(_ plugin: String, _ path: String, method: String, query: [String: String], body: Data?) async throws -> Data
+    /// Progress of a title in the watchlist; nil when it isn't there.
+    func progress(of itemID: String) -> PluginProgress?
+    func savePosition(_ resume: PluginTitle.Resume, episode: PluginTitle.Episode?, of itemID: String)
+    /// Marks a movie watched, or a show up to `episode`.
+    func markWatched(_ itemID: String, episode: PluginTitle.Episode?)
 }
 
 /// One thing in someone's MovieDNA.
@@ -212,6 +224,7 @@ public struct PluginMovieDNA: Hashable, Sendable {
 
 /// A title in the watchlist, as plugins see it.
 public struct PluginLibraryTitle: Hashable, Sendable {
+    public let id: String
     public let kind: MediaKind
     public let tmdbID: Int?
     public let title: String
@@ -223,8 +236,9 @@ public struct PluginLibraryTitle: Hashable, Sendable {
     /// When it was finished, or last changed when there's no finish date.
     public let finishedAt: Date?
 
-    public init(kind: MediaKind, tmdbID: Int?, title: String, genres: [String], rating: Double?, favorite: Bool,
+    public init(id: String, kind: MediaKind, tmdbID: Int?, title: String, genres: [String], rating: Double?, favorite: Bool,
                 isCompleted: Bool, finishedAt: Date?) {
+        self.id = id
         self.kind = kind
         self.tmdbID = tmdbID
         self.title = title
@@ -248,14 +262,23 @@ public struct ItemSectionContext {
     public let canNavigate: Bool
     /// People entered by hand for a title TMDb doesn't have; person id 0 means they aren't on TMDb.
     public let credits: PluginCredits?
+    /// Nil for a title that isn't in the watchlist.
+    public let itemID: String?
+    public let year: Int?
+    /// Makes tapping the poster play the title; nil takes the offer back.
+    public let offerPlay: @MainActor ((@MainActor () -> Void)?) -> Void
 
-    public init(kind: MediaKind, tmdbID: Int?, title: String, host: any WatchlistHost, canNavigate: Bool = true, credits: PluginCredits? = nil) {
+    public init(kind: MediaKind, tmdbID: Int?, title: String, host: any WatchlistHost, canNavigate: Bool = true, credits: PluginCredits? = nil,
+                itemID: String? = nil, year: Int? = nil, offerPlay: @escaping @MainActor ((@MainActor () -> Void)?) -> Void = { _ in }) {
         self.kind = kind
         self.tmdbID = tmdbID
         self.title = title
         self.host = host
         self.canNavigate = canNavigate
         self.credits = credits
+        self.itemID = itemID
+        self.year = year
+        self.offerPlay = offerPlay
     }
 }
 
@@ -289,6 +312,18 @@ public protocol PluginTab: Sendable {
     /// The segment's label, in English; the app translates it.
     var title: String { get }
     @MainActor func view(host: any WatchlistHost) -> AnyView
+    /// False hides the tab, e.g. when the person's server has nothing for it.
+    @MainActor func isAvailable(host: any WatchlistHost) -> Bool
+    /// Called when the app opens or the person signs in, to find out.
+    @MainActor func refresh(host: any WatchlistHost) async
+    /// What the search bar finds while this tab is open; nil searches the watchlist.
+    @MainActor func search(_ query: String, host: any WatchlistHost) -> AnyView?
+}
+
+public extension PluginTab {
+    @MainActor func isAvailable(host: any WatchlistHost) -> Bool { true }
+    @MainActor func refresh(host: any WatchlistHost) async {}
+    @MainActor func search(_ query: String, host: any WatchlistHost) -> AnyView? { nil }
 }
 
 public extension ExtensionPoint where Contribution == any PluginTab {
