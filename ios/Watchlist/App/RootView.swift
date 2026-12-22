@@ -14,25 +14,29 @@ struct RootView: View {
     @State private var signInAfterWelcome = false
     @State private var pendingServer: NucleusServer?
     @State private var importProblem: LocalizedStringResource?
+    @State private var swipeBack = SwipeBack()
 
     var body: some View {
         @Bindable var navigator = navigator
         NavigationStack(path: $navigator.path) {
             HomeView()
                 .navigationDestination(for: Route.self) { route in
-                    switch route {
-                    case .item(let id): ItemDetailView(itemID: id)
-                    case .collection(let id): CollectionDetailView(collectionID: id)
-                    case .settings: SettingsView()
-                    case .profile: ProfileView()
-                    case .stats: StatsView()
-                    case .openDefaults: OpenDefaultsView()
-                    case .searchSources: SearchSourcesView()
-                    case .plugins: PluginsView()
-                    case .movieDNA: MovieDNAView()
-                    case .preview(let type, let id): TitlePreviewView(type: type, tmdbID: id)
-                    case .pluginPage(let id, let argument): PluginPageView(id: id, argument: argument)
+                    Group {
+                        switch route {
+                        case .item(let id): ItemDetailView(itemID: id)
+                        case .collection(let id): CollectionDetailView(collectionID: id)
+                        case .settings: SettingsView()
+                        case .profile: ProfileView()
+                        case .stats: StatsView()
+                        case .openDefaults: OpenDefaultsView()
+                        case .searchSources: SearchSourcesView()
+                        case .plugins: PluginsView()
+                        case .movieDNA: MovieDNAView()
+                        case .preview(let type, let id): TitlePreviewView(type: type, tmdbID: id)
+                        case .pluginPage(let id, let argument): PluginPageView(id: id, argument: argument)
+                        }
                     }
+                    .swipeBackAnywhere(swipeBack)
                 }
         }
         // Plugins' trailers play through this hidden player.
@@ -85,6 +89,7 @@ struct RootView: View {
         }
         .alert(Text(importProblem ?? ""), isPresented: Binding(get: { importProblem != nil }, set: { if !$0 { importProblem = nil } })) {}
         .task {
+            swipeBack.back = { if !navigator.path.isEmpty { navigator.path.removeLast() } }
             DebugLaunch.route(navigator, store: store)
             if !preferences.hasSeenWelcome && !auth.isSignedIn && !DebugLaunch.skipWelcome {
                 try? await Task.sleep(for: .milliseconds(400))
