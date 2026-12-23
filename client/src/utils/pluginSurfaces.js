@@ -28,8 +28,8 @@
 //     credits(kind, tmdbID) -> { cast, crew: [{personID,name,role,department,photoURL}] }, cast in billing order
 //     person(id) -> { id,name,biography,knownFor,birthday,deathday,birthplace,photoURL,wikidataID,imdbID,
 //                     credits:[{titleID,kind,title,date,posterURL,role,department,voteCount,isSelf}] }
-//     open({ type: 'title', kind, tmdbID } | { type: 'person', id, name } | { type: 'page', plugin, page, arg }
-//           | { type: 'web', url }) — title/person/page navigate in-app, person needs a plugin owning the 'person' page
+//     open({ type: 'title', kind, tmdbID } | { type: 'person', id, name } | { type: 'page', plugin, page, arg, sheet }
+//           | { type: 'web', url }) — title/person/page navigate in-app (sheet: true opens the page over this one), person needs a plugin owning the 'person' page
 //     playTrailer(youTubeKey)   plays it in the app's own player
 //     news(refresh)             -> { articles: [{title,link,published:ISO|null,source,image|null,summary}], failed:[source] }
 //                               newest first, from the server's fixed feed list (cached ~15 min; refresh=true asks for a new fetch)

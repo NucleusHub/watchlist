@@ -8,7 +8,7 @@ import { hasTMDbKey, tmdb } from '@/api/tmdb.js'
 import { BUILTIN_SOURCES } from '@/api/sources.js'
 import { episodeWatchedPatch, markWatchedPatch, resetActions, resetPatch, showTotals } from '@/utils/progress.js'
 import { personSections, pages } from '@/utils/pluginSurfaces.js'
-import { isItemLink, itemRoute, titleRoute, pageRoute } from '@/utils/routes.js'
+import { isItemLink, itemRoute, titleRoute, pageRoute, pageSheetRoute } from '@/utils/routes.js'
 import { itemsChanged } from '@/composables/useItemSheet.js'
 import { playTrailer } from '@/composables/useTrailerPlayer.js'
 import { useMovieDNA } from '@/composables/useMovieDNA.js'
@@ -245,7 +245,7 @@ export function useWatchlistHost({ items, changed = () => {}, item = () => null,
       } else if (dest.type === 'person') {
         const page = personPage()
         if (page) router.push(pageRoute(page.pluginId, 'person', dest.id))
-      } else if (dest.type === 'page') router.push(pageRoute(dest.plugin, dest.page, dest.arg ?? ''))
+      } else if (dest.type === 'page') router.push((dest.sheet ? pageSheetRoute : pageRoute)(dest.plugin, dest.page, dest.arg ?? ''))
     },
 
     playTrailer: (youTubeKey) => playTrailer(youTubeKey),

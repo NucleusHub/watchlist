@@ -2,6 +2,8 @@
 import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import ItemSheet from '@/components/ItemSheet.vue'
+import TitlePreviewSheet from '@/components/TitlePreviewSheet.vue'
+import PluginSheet from '@/components/PluginSheet.vue'
 import AuthGuard from '@core/auth/AuthGuard.vue'
 import TrailerModal from '@/components/TrailerModal.vue'
 import TourModal from '@/components/TourModal.vue'
@@ -25,6 +27,8 @@ onMounted(() => applyAccent(loadAccent()))
       </KeepAlive>
     </RouterView>
     <ItemSheet v-if="route.query.item" :id="String(route.query.item)" :key="String(route.query.item)" />
+    <TitlePreviewSheet v-else-if="route.query.preview" :id="String(route.query.preview)" :key="String(route.query.preview)" />
+    <PluginSheet v-else-if="route.query.sheet" :target="String(route.query.sheet)" :key="String(route.query.sheet)" />
     <TrailerModal :video="playing" @close="playing = null" />
     <template v-for="o in overlays" :key="o.pluginId">
       <component :is="o.component" v-if="isPluginEnabled(o.pluginId)" />
