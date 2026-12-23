@@ -110,6 +110,8 @@ function onSearchKey(e) {
 
 // "/" or ⌘K jumps to search, as on the other Nucleus web apps' bottom search.
 function onKey(e) {
+  // A kept-alive tab in the background still hears the keyboard.
+  if (!input.value?.isConnected) return
   const typing = /^(input|textarea|select)$/i.test(e.target?.tagName) || e.target?.isContentEditable
   if ((e.key === '/' && !typing) || (e.key === 'k' && (e.metaKey || e.ctrlKey))) {
     e.preventDefault()

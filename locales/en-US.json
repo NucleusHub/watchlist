@@ -312,7 +312,7 @@
   "watchlist.detail.reset.show": "Reset the whole show",
   "watchlist.preview.failed": "Couldn't load this title",
   "watchlist.preview.failedHint": "Check your connection and TMDb key.",
-  "watchlist.preview.openInLibrary": "Open in library",
+  "watchlist.preview.openInLibrary": "Open in watchlist",
   "watchlist.form.overview": "Description",
   "watchlist.form.overviewPlaceholder": "What is it about?",
   "watchlist.form.trailer": "Trailer",
@@ -493,7 +493,7 @@
   "watchlist.settings.theme.dark": "Dark",
 
   "watchlist.local.title": "Local media",
-  "watchlist.local.tab": "Local",
+  "watchlist.local.tab": "Library",
   "watchlist.local.search": "Search your files",
   "watchlist.local.sort": "Sort",
   "watchlist.local.sortTitle": "A–Z",

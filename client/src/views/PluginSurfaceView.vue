@@ -1,7 +1,6 @@
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onActivated } from 'vue'
 import { itemsVersion } from '@/composables/useItemSheet.js'
-import { useRoute } from 'vue-router'
 import { useI18n } from '@core/useI18n.js'
 import { useRegistry } from '@core/useRegistry.js'
 import { getItems } from '@/api/watchlist.js'
@@ -11,26 +10,26 @@ import { useWatchlistHost } from '@/composables/useWatchlistHost.js'
 import HomeShell from '@/ui/HomeShell.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 
+// Kept alive while another page shows, so it can't read the current route.
+const props = defineProps({ surface: { type: String, required: true } })
+
 const { t } = useI18n()
 const { isPluginEnabled } = useRegistry()
 const { placementOf } = useOpenSettings()
-const route = useRoute()
 
 const items = ref([])
 const loading = ref(true)
 
-const surface = computed(() => surfaceByPath(route.params.surface))
+const plugin = computed(() => surfaceByPath(props.surface))
 const available = computed(
-  () => !!surface.value && isPluginEnabled(surface.value.pluginId) && placementOf(surface.value) === 'tab'
+  () => !!plugin.value && isPluginEnabled(plugin.value.pluginId) && placementOf(plugin.value) === 'tab'
 )
 
 async function load() {
-  // A reload after the plugin changed something mustn't unmount it.
-  loading.value = !items.value.length
   try {
     items.value = await getItems()
   } catch {
-    items.value = []
+    // Keeps what's already shown.
   } finally {
     loading.value = false
   }
@@ -38,7 +37,7 @@ async function load() {
 
 const host = useWatchlistHost({ items: () => items.value, changed: load })
 
-onMounted(load)
+onActivated(load)
 watch(itemsVersion, load)
 </script>
 
@@ -49,7 +48,7 @@ watch(itemsVersion, load)
       <EmptyState v-else-if="!available" icon="puzzle" :message="t('watchlist.surface.unavailable')">
         <RouterLink to="/" class="wl-btn wl-btn-secondary mt-2">{{ t('watchlist.header.backToList') }}</RouterLink>
       </EmptyState>
-      <component :is="surface.component" v-else :items="items" :host="host" placement="tab" @changed="load" />
+      <component :is="plugin.component" v-else :items="items" :host="host" placement="tab" @changed="load" />
     </div>
   </HomeShell>
 </template>

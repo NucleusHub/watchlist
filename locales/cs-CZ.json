@@ -312,7 +312,7 @@
   "watchlist.detail.reset.show": "Resetovat celý seriál",
   "watchlist.preview.failed": "Tento titul se nepodařilo načíst",
   "watchlist.preview.failedHint": "Zkontroluj připojení a klíč TMDb.",
-  "watchlist.preview.openInLibrary": "Otevřít v knihovně",
+  "watchlist.preview.openInLibrary": "Otevřít ve watchlistu",
   "watchlist.form.overview": "Popis",
   "watchlist.form.overviewPlaceholder": "O čem to je?",
   "watchlist.form.trailer": "Trailer",
@@ -493,7 +493,7 @@
   "watchlist.settings.theme.dark": "Tmavý",
 
   "watchlist.local.title": "Místní média",
-  "watchlist.local.tab": "Místní",
+  "watchlist.local.tab": "Knihovna",
   "watchlist.local.search": "Hledat ve vašich souborech",
   "watchlist.local.sort": "Řazení",
   "watchlist.local.sortTitle": "A–Z",

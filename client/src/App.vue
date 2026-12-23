@@ -18,7 +18,12 @@ onMounted(() => applyAccent(loadAccent()))
 
 <template>
   <AuthGuard>
-    <RouterView />
+    <!-- Plugin tabs stay alive, so coming back finds them loaded and scrolled where they were. -->
+    <RouterView v-slot="{ Component, route: shown }">
+      <KeepAlive include="PluginSurfaceView">
+        <component :is="Component" :key="shown.name === 'plugin-surface' ? shown.path : undefined" />
+      </KeepAlive>
+    </RouterView>
     <ItemSheet v-if="route.query.item" :id="String(route.query.item)" :key="String(route.query.item)" />
     <TrailerModal :video="playing" @close="playing = null" />
     <template v-for="o in overlays" :key="o.pluginId">

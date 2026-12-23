@@ -16,7 +16,7 @@ export default createRouter({
     { path: '/collections/:id', name: 'collection', component: CollectionDetailView, props: true },
     { path: '/item/:id', redirect: (to) => ({ path: '/', query: { item: to.params.id } }) },
     { path: '/title/:kind/:tmdbId', name: 'title', component: TitlePreviewView, props: true },
-    { path: '/x/:surface', name: 'plugin-surface', component: PluginSurfaceView },
+    { path: '/x/:surface', name: 'plugin-surface', component: PluginSurfaceView, props: true },
     { path: '/p/:plugin/:page/:arg?', name: 'plugin-page', component: PluginPageView },
     { path: '/stats', name: 'stats', component: () => import('@/views/StatsView.vue') },
     { path: '/settings', name: 'settings', component: () => import('@/views/settings/SettingsView.vue') },
