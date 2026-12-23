@@ -3161,6 +3161,17 @@
         }
       }
     },
+    "Library" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knihovna"
+          }
+        }
+      }
+    },
     "Light" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3209,17 +3220,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Žije ve vašem telefonu"
-          }
-        }
-      }
-    },
-    "Local" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lokální"
           }
         }
       }
