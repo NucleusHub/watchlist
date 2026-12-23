@@ -1,9 +1,9 @@
 <script setup>
 // A plugin's page shown over the current one: `target` is '<plugin>/<page>/<arg>'.
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from '@core/useI18n.js'
 import { useRegistry } from '@core/useRegistry.js'
-import { getItems } from '@/api/watchlist.js'
+import { useItems } from '@/composables/useItems.js'
 import { pageOf } from '@/utils/pluginSurfaces.js'
 import { useWatchlistHost } from '@/composables/useWatchlistHost.js'
 import SheetFrame from '@/ui/SheetFrame.vue'
@@ -16,10 +16,8 @@ const { t } = useI18n()
 const { isPluginEnabled } = useRegistry()
 const page = computed(() => (isPluginEnabled(plugin) ? pageOf(plugin, id) : null))
 
-const items = ref([])
-const load = async () => { items.value = await getItems().catch(() => items.value) }
-load()
-const host = useWatchlistHost({ items: () => items.value, changed: load })
+const { items, reload } = useItems()
+const host = useWatchlistHost({ items: () => items.value, changed: reload })
 </script>
 
 <template>

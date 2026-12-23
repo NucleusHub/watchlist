@@ -11,6 +11,7 @@ import { personSections, pages } from '@/utils/pluginSurfaces.js'
 import { isItemLink, itemRoute, titleRoute, pageRoute, pageSheetRoute } from '@/utils/routes.js'
 import { itemsChanged } from '@/composables/useItemSheet.js'
 import { playTrailer } from '@/composables/useTrailerPlayer.js'
+import { readSaved, save } from '@/utils/saved.js'
 import { useMovieDNA } from '@/composables/useMovieDNA.js'
 import { profile, traitsOf, titleKey, isFollowing } from '@/movieDNA/engine.js'
 
@@ -247,6 +248,10 @@ export function useWatchlistHost({ items, changed = () => {}, item = () => null,
         if (page) router.push(pageRoute(page.pluginId, 'person', dest.id))
       } else if (dest.type === 'page') router.push((dest.sheet ? pageSheetRoute : pageRoute)(dest.plugin, dest.page, dest.arg ?? ''))
     },
+
+    // A plugin's own data as last seen, so it can show something while it loads; null when there's none.
+    saved: (key) => readSaved(`x:${key}`),
+    save: (key, data) => save(`x:${key}`, data),
 
     playTrailer: (youTubeKey) => playTrailer(youTubeKey),
 

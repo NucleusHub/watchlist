@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
-import { getItems, createItem, updateItem } from '@/api/watchlist.js'
+import { ref, computed, watch, onDeactivated } from 'vue'
+import { createItem, updateItem } from '@/api/watchlist.js'
 import { genreFacets, hasGenre } from '@/utils/genres.js'
 import { watchlistSurfaces } from '@/utils/pluginSurfaces.js'
 import ItemCard from '@/components/ItemCard.vue'
@@ -13,7 +13,7 @@ import { useCollections } from '@/composables/useCollections.js'
 import { useRegistry } from '@core/useRegistry.js'
 import { useOpenSettings } from '@/composables/useOpenSettings.js'
 import { useWatchlistHost } from '@/composables/useWatchlistHost.js'
-import { itemsVersion } from '@/composables/useItemSheet.js'
+import { useItems } from '@/composables/useItems.js'
 import { ICONS } from '@core/icons'
 import HomeShell from '@/ui/HomeShell.vue'
 import SegmentPills from '@/ui/SegmentPills.vue'
@@ -39,10 +39,11 @@ const gridClass = computed(() => ({
   small: 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-4',
 }[gridStyle.value]))
 
-const items = ref([])
-const host = useWatchlistHost({ items: () => items.value, changed: () => load() })
-const loading = ref(true)
-const error = ref(null)
+const { items, ready, failed, reload: load } = useItems()
+const host = useWatchlistHost({ items: () => items.value, changed: load })
+// Cards fly in the first time only, not on every return to the tab.
+const seen = ref(false)
+onDeactivated(() => { seen.value = true })
 const showModal = ref(false)
 const editingItem = ref(null)
 const modalResetKey = ref(0)
@@ -160,18 +161,6 @@ function clearFilters() {
   activeGenres.value = []
 }
 
-async function load() {
-  loading.value = !items.value.length
-  error.value = null
-  try {
-    items.value = await getItems()
-  } catch {
-    error.value = t('watchlist.state.loadError')
-  } finally {
-    loading.value = false
-  }
-}
-
 async function handleSubmit(data, addAnother = false) {
   if (editingItem.value) {
     const prev = editingItem.value.collectionIds || []
@@ -182,7 +171,7 @@ async function handleSubmit(data, addAnother = false) {
   } else {
     const created = await createItem(data)
     applyMembership([], created.collectionIds || [])
-    items.value.unshift(created)
+    items.value = [created, ...items.value]
     if (addAnother) modalResetKey.value++
     else closeModal()
   }
@@ -211,15 +200,13 @@ function handleDeleted(id) {
   items.value = items.value.filter((i) => i._id !== id)
 }
 
-onMounted(load)
-watch(itemsVersion, load)
 </script>
 
 <template>
-  <HomeShell :items="items" addable :search-prompt="t('watchlist.search.promptAll')" @add="openAdd">
-    <div v-if="loading" class="text-center py-16 text-[var(--wl-text-2)]">{{ t('watchlist.state.loading') }}</div>
+  <HomeShell addable :search-prompt="t('watchlist.search.promptAll')" @add="openAdd">
+    <div v-if="!ready && !failed" class="text-center py-16 text-[var(--wl-text-2)]">{{ t('watchlist.state.loading') }}</div>
 
-    <EmptyState v-else-if="error" icon="warning" :title="error">
+    <EmptyState v-else-if="!ready" icon="warning" :title="t('watchlist.state.loadError')">
       <button type="button" class="wl-btn wl-btn-secondary mt-2" @click="load">{{ t('watchlist.state.retry') }}</button>
     </EmptyState>
 
@@ -295,7 +282,7 @@ watch(itemsVersion, load)
         <button type="button" class="wl-btn wl-btn-secondary mt-2" @click="clearFilters">{{ t('watchlist.filter.clear') }}</button>
       </EmptyState>
 
-      <div v-else :class="['grid nuc-stagger', gridClass]" style="--nuc-step: 28ms">
+      <div v-else :class="['grid', seen ? '' : 'nuc-stagger', gridClass]" style="--nuc-step: 28ms">
         <ItemCard
           v-for="item in filtered"
           :key="item._id"

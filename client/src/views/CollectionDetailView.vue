@@ -20,6 +20,7 @@ import SegmentPills from '@/ui/SegmentPills.vue'
 import Glyph from '@/ui/Glyph.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import { itemsVersion } from '@/composables/useItemSheet.js'
+import { useItems } from '@/composables/useItems.js'
 
 const props = defineProps({ id: { type: String, required: true } })
 
@@ -31,8 +32,11 @@ const { collections, update, remove, reload, applyMembership, applyOrder } = use
 const collection = computed(() => collections.value.find((c) => c._id === props.id) || null)
 const notFound = ref(false)
 
-const items = ref([])
-const loading = ref(true)
+// Starts from the watchlist already here, then settles on the server's answer.
+const { items: library, ready } = useItems()
+const known = () => library.value.filter((i) => (i.collectionIds || []).map(String).includes(props.id))
+const items = ref(known())
+const loading = ref(!ready.value)
 
 const orderedItems = computed(() => {
   const order = (collection.value?.itemOrder || []).map(String)
@@ -178,7 +182,6 @@ async function saveOrder() {
 }
 
 async function load() {
-  loading.value = true
   try {
     items.value = await getItems({ collection: props.id })
     if (!collection.value) {
@@ -199,7 +202,7 @@ onMounted(() => {
     router.replace({ query: {} })
   }
 })
-watch(() => props.id, load)
+watch(() => props.id, () => { items.value = known(); load() })
 watch(itemsVersion, load)
 
 function reconcile(updated) {

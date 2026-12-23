@@ -13,6 +13,7 @@ import { overlays } from '@/utils/pluginSurfaces.js'
 import { loadAccent } from '@/utils/accent.js'
 import { applyAccent } from '@/utils/applyAccent.js'
 
+const TABS = ['WatchlistView', 'CollectionsView', 'PluginSurfaceView']
 const route = useRoute()
 const { isPluginEnabled } = useRegistry()
 onMounted(() => applyAccent(loadAccent()))
@@ -20,9 +21,9 @@ onMounted(() => applyAccent(loadAccent()))
 
 <template>
   <AuthGuard>
-    <!-- Plugin tabs stay alive, so coming back finds them loaded and scrolled where they were. -->
+    <!-- Tabs stay alive, so coming back finds them loaded and scrolled where they were. -->
     <RouterView v-slot="{ Component, route: shown }">
-      <KeepAlive include="PluginSurfaceView">
+      <KeepAlive :include="TABS">
         <component :is="Component" :key="shown.name === 'plugin-surface' ? shown.path : undefined" />
       </KeepAlive>
     </RouterView>

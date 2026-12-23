@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onDeactivated } from 'vue'
 import TemplateModal from '@core/TemplateModal.vue'
 import { useI18n } from '@core/useI18n.js'
 import { useCollections } from '@/composables/useCollections.js'
@@ -12,6 +12,10 @@ import Glyph from '@/ui/Glyph.vue'
 
 const { t } = useI18n()
 const { collections, loading, create, update, remove, reload } = useCollections()
+
+// Cards fly in the first time only.
+const seen = ref(false)
+onDeactivated(() => { seen.value = true })
 
 const showForm = ref(false)
 const editing = ref(null)
@@ -58,7 +62,7 @@ async function confirmDelete() {
       <button type="button" class="wl-btn wl-btn-primary mt-3 w-full max-w-[280px]" @click="openCreate">{{ t('watchlist.collections.new') }}</button>
     </EmptyState>
 
-    <div v-else class="grid gap-[18px] grid-cols-1 md:grid-cols-2 lg:grid-cols-3 nuc-stagger" style="--nuc-step: 40ms">
+    <div v-else :class="['grid gap-[18px] grid-cols-1 md:grid-cols-2 lg:grid-cols-3', seen ? '' : 'nuc-stagger']" style="--nuc-step: 40ms">
       <CollectionCard v-for="col in collections" :key="col._id" :collection="col" @rename="openRename" @delete="deleting = $event" />
       <button
         type="button"

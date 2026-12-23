@@ -1,12 +1,12 @@
 <script setup>
 // What MovieDNA has learned, with a switch to turn it off and ways to tune it by hand (iOS MovieDNAView).
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import TemplateModal from '@core/TemplateModal.vue'
 import { useI18n } from '@core/useI18n.js'
 import { useRegistry } from '@core/useRegistry.js'
 import { pageRoute } from '@/utils/routes.js'
-import { getItems } from '@/api/watchlist.js'
+import { useItems } from '@/composables/useItems.js'
 import { searchMulti, hasTMDbKey } from '@/api/tmdb.js'
 import { movieDNAUses, pages } from '@/utils/pluginSurfaces.js'
 import { useMovieDNA } from '@/composables/useMovieDNA.js'
@@ -27,8 +27,7 @@ const router = useRouter()
 const { isPluginEnabled } = useRegistry()
 const dna = useMovieDNA()
 
-const items = ref([])
-onMounted(async () => { items.value = await getItems().catch(() => []) })
+const { items } = useItems()
 
 const settings = dna.settings
 const enabled = computed(() => settings.value.enabled)

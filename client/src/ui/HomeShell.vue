@@ -7,21 +7,18 @@ import BackgroundBlobs from '@core/BackgroundBlobs.vue'
 import AppSidebar from '@core/AppSidebar.vue'
 import { useI18n } from '@core/useI18n.js'
 import { useRegistry } from '@core/useRegistry.js'
-import { getItems } from '@/api/watchlist.js'
+import { useItems } from '@/composables/useItems.js'
 import { useCollections } from '@/composables/useCollections.js'
 import { useOpenSettings } from '@/composables/useOpenSettings.js'
 import { watchlistSurfaces, headerButtons } from '@/utils/pluginSurfaces.js'
 import { searchAll } from '@/utils/globalSearch.js'
 import { itemRoute } from '@/utils/routes.js'
-import { itemsVersion } from '@/composables/useItemSheet.js'
 import { useScrolled } from '@/composables/useScrolled.js'
 import GlassCircleButton from '@/ui/GlassCircleButton.vue'
 import SegmentPills from '@/ui/SegmentPills.vue'
 import Glyph from '@/ui/Glyph.vue'
 
 const props = defineProps({
-  // The library when the page already has it; otherwise the shell loads it for the count and search.
-  items: { type: Array, default: null },
   addable: { type: Boolean, default: false },
   searchPrompt: { type: String, default: '' },
 })
@@ -33,11 +30,7 @@ const { isPluginEnabled } = useRegistry()
 const { placementOf } = useOpenSettings()
 const { collections } = useCollections()
 
-const own = ref([])
-const library = computed(() => props.items ?? own.value)
-const loadOwn = async () => { if (!props.items) own.value = await getItems().catch(() => []) }
-onMounted(loadOwn)
-watch(itemsVersion, loadOwn)
+const { items: library } = useItems()
 
 // The app's own tabs first, then what plugins add: their tabs, then their pages (News).
 const tabs = computed(() => [

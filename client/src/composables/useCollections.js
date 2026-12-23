@@ -5,10 +5,16 @@ import {
   updateCollection as apiUpdate,
   deleteCollection as apiDelete,
 } from '@/api/watchlist.js'
+import { onProfile, readSaved, save } from '@/utils/saved.js'
 
 const collections = ref([])
 const loading = ref(false)
 let hydrated = false
+
+onProfile((id) => {
+  hydrated = false
+  collections.value = (id && readSaved('collections')) || []
+})
 
 async function hydrate(force = false) {
   if (hydrated && !force) return
@@ -16,6 +22,7 @@ async function hydrate(force = false) {
   loading.value = true
   try {
     collections.value = await getCollections()
+    save('collections', collections.value)
   } catch {
     hydrated = false
   } finally {

@@ -1,11 +1,11 @@
 <script setup>
 // Settings as a page of glass sections, laid out like the iOS SettingsView.
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import TemplateModal from '@core/TemplateModal.vue'
 import { useI18n } from '@core/useI18n.js'
 import { useRegistry } from '@core/useRegistry.js'
 import { useTheme } from '@core/useTheme.js'
-import { getItems } from '@/api/watchlist.js'
+import { useItems } from '@/composables/useItems.js'
 import { BUILTIN_SOURCES, PLUGIN_SOURCES } from '@/api/sources.js'
 import { useOpenSettings } from '@/composables/useOpenSettings.js'
 import { useCollections } from '@/composables/useCollections.js'
@@ -33,10 +33,7 @@ const { collections } = useCollections()
 const dna = useMovieDNA()
 const refresh = useMetadataRefresh()
 
-const items = ref([])
-onMounted(async () => {
-  items.value = await getItems().catch(() => [])
-})
+const { items } = useItems()
 
 const openLabel = (kind) => (defaults[kind].type === 'custom' ? t('watchlist.open.custom') : t(`watchlist.open.${defaults[kind].type}`))
 const sources = computed(() => [...BUILTIN_SOURCES, ...PLUGIN_SOURCES.filter((s) => isPluginEnabled(s.pluginId))])
