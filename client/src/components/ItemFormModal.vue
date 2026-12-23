@@ -41,8 +41,10 @@ const props = defineProps({
   show: { type: Boolean, default: false },
   initial: { type: Object, default: null },
   resetKey: { type: Number, default: 0 },
+  // @submit as a prop: unlike an emit it can be awaited.
+  onSubmit: { type: Function, required: true },
 })
-const emit = defineEmits(['close', 'submit', 'deleted'])
+const emit = defineEmits(['close', 'deleted'])
 
 const form = ref({})
 const results = ref([])
@@ -50,6 +52,8 @@ const showDropdown = ref(false)
 const searching = ref(false)
 const fetchingDetail = ref(false)
 const uploading = ref(false)
+const saving = ref(false)
+const saveFailed = ref(false)
 const fileInput = ref(null)
 const titleInput = ref(null)
 const urlInput = ref(null)
@@ -61,6 +65,7 @@ const openType = ref('')
 const openCustomUrl = ref('')
 const openTitleFormat = ref('raw')
 let searchTimer = null
+let searchRequest = 0
 let extrasRequest = 0
 const extras = ref(null)
 const confirmDelete = ref(false)
@@ -86,6 +91,7 @@ const EMPTY_FORM = () => ({
 })
 
 function resetForm() {
+  saveFailed.value = false
   form.value = props.initial ? { ...props.initial } : EMPTY_FORM()
   openType.value = form.value.openTarget?.type || ''
   openCustomUrl.value = form.value.openTarget?.customUrl || ''
@@ -103,6 +109,9 @@ function resetForm() {
   extras.value = null
   extrasRequest++
   confirmDelete.value = false
+  clearTimeout(searchTimer)
+  searchRequest++
+  searching.value = false
   nextTick(() => titleInput.value?.focus())
 }
 
@@ -155,8 +164,11 @@ watch(() => props.resetKey, () => { if (props.show) resetForm() })
 
 function onTitleInput() {
   clearTimeout(searchTimer)
+  // An earlier search that answers late must not replace what's typed now.
+  const request = ++searchRequest
   const q = form.value.title?.trim()
   if (!q || q.length < 2) {
+    searching.value = false
     results.value = []
     showDropdown.value = false
     return
@@ -166,6 +178,7 @@ function onTitleInput() {
     try {
       const sources = enabledSources.value
       const settled = await Promise.allSettled(sources.map((s) => s.search(q)))
+      if (request !== searchRequest) return
       const merged = []
       settled.forEach((res, i) => {
         if (res.status === 'fulfilled' && Array.isArray(res.value)) {
@@ -178,7 +191,7 @@ function onTitleInput() {
       results.value = []
       showDropdown.value = false
     } finally {
-      searching.value = false
+      if (request === searchRequest) searching.value = false
     }
   }, 300)
 }
@@ -189,14 +202,20 @@ function closeDropdown() {
 
 async function selectResult(r) {
   showDropdown.value = false
+  clearTimeout(searchTimer)
+  searchRequest++
+  searching.value = false
+  // The dialog can be reused for another title while the details load.
+  const target = form.value
   form.value.title = r.title
   form.value.type = r.type
   if (r.poster) form.value.posterUrl = r.poster
 
   fetchingDetail.value = true
   try {
-    const patch = await r._source.toForm(r, { existing: form.value })
-    Object.assign(form.value, patch)
+    const patch = await r._source.toForm(r, { existing: target })
+    if (target !== form.value) return
+    Object.assign(target, patch)
   } catch {
   } finally {
     fetchingDetail.value = false
@@ -246,7 +265,8 @@ async function handleFileUpload(e) {
   }
 }
 
-function handleSubmit(addAnother = false) {
+async function handleSubmit(addAnother = false) {
+  if (saving.value) return
   const payload = { ...form.value }
   if (payload.type === 'movie') {
     delete payload.seasons
@@ -271,7 +291,15 @@ function handleSubmit(addAnother = false) {
         titleFormat: openType.value === 'custom' ? openTitleFormat.value : 'raw',
       }
     : null
-  emit('submit', payload, addAnother)
+  saving.value = true
+  saveFailed.value = false
+  try {
+    await props.onSubmit(payload, addAnother)
+  } catch {
+    saveFailed.value = true
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
@@ -584,10 +612,12 @@ function handleSubmit(addAnother = false) {
                   <textarea v-model="form.notes" rows="2" :placeholder="t('watchlist.form.notesPlaceholder')" class="bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-white rounded-lg px-3 py-2 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none" />
                 </div>
 
+                <p v-if="saveFailed" class="text-sm text-red-500 dark:text-red-400 sm:col-span-2">{{ t('watchlist.form.saveFailed') }}</p>
                 <div class="flex gap-2 sm:col-span-2">
                   <button
                     type="submit"
-                    class="cursor-pointer flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg py-2 text-sm transition-colors"
+                    :disabled="saving || uploading"
+                    class="cursor-pointer flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg py-2 text-sm transition-colors disabled:opacity-60"
                   >
                     {{ initial ? t('watchlist.form.saveChanges') : t('watchlist.form.addTitle') }}
                   </button>
@@ -604,9 +634,10 @@ function handleSubmit(addAnother = false) {
                   <button
                     v-if="!initial"
                     type="button"
+                    :disabled="saving || uploading"
                     @click="handleSubmit(true)"
                     :title="t('watchlist.form.addAnother')"
-                    class="cursor-pointer shrink-0 flex items-center gap-1 px-3 py-2 bg-green-700 hover:bg-green-600 text-green-100 rounded-lg transition-colors"
+                    class="cursor-pointer shrink-0 flex items-center gap-1 px-3 py-2 bg-green-700 hover:bg-green-600 text-green-100 rounded-lg transition-colors disabled:opacity-60"
                   >
                     <Icon name="plus" class="w-4 h-4" />
                     <ArrowRightIcon class="w-3.5 h-3.5" />

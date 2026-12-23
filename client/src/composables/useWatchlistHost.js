@@ -6,7 +6,7 @@ import { useRegistry } from '@core/useRegistry.js'
 import { createItem, updateItem } from '@/api/watchlist.js'
 import { hasTMDbKey, tmdb } from '@/api/tmdb.js'
 import { BUILTIN_SOURCES } from '@/api/sources.js'
-import { deriveStatus, episodeWatchedPatch, markWatchedPatch, showTotals } from '@/utils/progress.js'
+import { episodeWatchedPatch, markWatchedPatch, resetActions, resetPatch, showTotals } from '@/utils/progress.js'
 import { personSections, pages } from '@/utils/pluginSurfaces.js'
 import { isItemLink, itemRoute, titleRoute, pageRoute } from '@/utils/routes.js'
 import { itemsChanged } from '@/composables/useItemSheet.js'
@@ -18,26 +18,10 @@ const TITLE_KEY = /^(movie|show):(\d+)$/
 const apiType = (kind) => (kind === 'show' ? 'tv' : 'movie')
 const jumpUrl = (i) => i.lastPage || i.playback?.url || i.watchLink || null
 const hostOf = (url) => { try { return new URL(url).host.replace(/^www\./, '') } catch { return null } }
-const hasProgress = (i) => !!(i.playback || i.lastPage || i.lastWatchedAt || showTotals(i).watchedEp > 0)
 
 function nextEpisode(i) {
   const s = i.type === 'show' ? i.seasonProgress?.find((x) => x.watched < x.episodeCount) : null
   return s ? { season: s.seasonNumber, episode: s.watched + 1 } : null
-}
-
-// What a reset leaves on the item: the saved spot always goes, show scopes also unwatch episodes.
-function resetPatch(item, scope) {
-  const patch = { playback: null, lastPage: null, lastWatchedAt: null }
-  if (item.type !== 'show' || scope === 'current') return patch
-  const seasons = item.seasonProgress
-  if (seasons?.length) {
-    const current = seasons.findIndex((s) => s.watched < s.episodeCount)
-    const i = current === -1 ? seasons.length - 1 : current
-    patch.seasonProgress = seasons.map((s, n) => (scope === 'show' || n === i ? { ...s, watched: 0 } : s))
-    const { totalEp, watchedEp } = showTotals({ seasonProgress: patch.seasonProgress })
-    patch.status = deriveStatus(watchedEp, totalEp)
-  } else if (scope === 'show') patch.status = 'planned'
-  return patch
 }
 
 const isSelfRole = (role) => /^(self\b|himself|herself|themselves)|\(uncredited\) self/i.test(role)
@@ -199,13 +183,12 @@ export function useWatchlistHost({ items, changed = () => {}, item = () => null,
     // The ways to reset a title's progress, named for the person: [{ id, title, isDestructive }].
     resetActions(id) {
       const item = byId(id)
-      if (!item || !hasProgress(item)) return []
-      if (item.type !== 'show') return [{ id: 'current', title: t('watchlist.host.reset'), isDestructive: false }]
-      return [
-        { id: 'current', title: t('watchlist.host.resetEpisode'), isDestructive: false },
-        ...(item.seasonProgress?.length ? [{ id: 'season', title: t('watchlist.host.resetSeason'), isDestructive: true }] : []),
-        { id: 'show', title: t('watchlist.host.resetShow'), isDestructive: true },
-      ]
+      if (!item) return []
+      const title = (action) => {
+        if (item.type !== 'show') return t('watchlist.host.reset')
+        return t({ current: 'watchlist.host.resetEpisode', season: 'watchlist.host.resetSeason', show: 'watchlist.host.resetShow' }[action])
+      }
+      return resetActions(item).map((a) => ({ id: a.id, title: title(a.id), isDestructive: a.destructive }))
     },
 
     // Runs one of resetActions on a title.

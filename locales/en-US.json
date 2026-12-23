@@ -200,6 +200,7 @@
   "watchlist.form.genresFull": "Max {max}",
   "watchlist.form.removeGenre": "Remove {genre}",
   "watchlist.form.saveChanges": "Save changes",
+  "watchlist.form.saveFailed": "Couldn't save. Try again.",
   "watchlist.form.addAnother": "Add and add another",
 
   "watchlist.progress.label": "Progress",

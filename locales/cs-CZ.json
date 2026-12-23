@@ -200,6 +200,7 @@
   "watchlist.form.genresFull": "Max {max}",
   "watchlist.form.removeGenre": "Odebrat {genre}",
   "watchlist.form.saveChanges": "Uložit změny",
+  "watchlist.form.saveFailed": "Uložení se nezdařilo. Zkus to znovu.",
   "watchlist.form.addAnother": "Přidat a přidat další",
 
   "watchlist.progress.label": "Progress",

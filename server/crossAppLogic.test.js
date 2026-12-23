@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyCommand, libraryView } from './crossAppLogic.js'
+import { applyCommand, libraryView, trimView } from './crossAppLogic.js'
 
 const show = (watched = [0, 0], status = 'planned') => ({
   _id: 'a', type: 'show', status, playback: { url: 'u', position: 1, duration: 2 }, lastPage: 'p',
@@ -65,4 +65,13 @@ test('unmarkWatched restoreSeasons and restoreStatus', () => {
   const m = applyCommand('unmarkWatched', { itemId: 'm', restoreStatus: 'planned' }, movie('completed'))
   assert.equal(m.patch.status, 'planned')
   assert.equal(applyCommand('unmarkWatched', { itemId: 'm' }, movie('completed')).result.reason, 'badPayload')
+})
+
+test('the view drops the oldest titles to fit the size limit', () => {
+  const view = { items: Array.from({ length: 50 }, (_, i) => ({ id: String(i), title: 'ž'.repeat(20) })) }
+  const size = (v) => Buffer.byteLength(JSON.stringify(v))
+  const out = trimView(view, 500)
+  assert.ok(size(out) <= 500)
+  assert.ok(size({ items: view.items.slice(0, out.items.length + 1) }) > 500)
+  assert.equal(trimView(view, size(view)).items.length, 50)
 })

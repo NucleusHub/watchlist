@@ -24,6 +24,19 @@ export function libraryView(items) {
   }
 }
 
+// Drops the oldest titles until the view fits; sized per title so a big library isn't re-serialised for each one.
+export function trimView(view, maxBytes) {
+  const bytes = (v) => Buffer.byteLength(JSON.stringify(v))
+  let size = bytes({ ...view, items: [] })
+  let count = 0
+  for (const item of view.items) {
+    size += bytes(item) + (count ? 1 : 0)
+    if (size > maxBytes) break
+    count++
+  }
+  return { ...view, items: view.items.slice(0, count) }
+}
+
 const totals = (seasons) => seasons.reduce(
   (t, s) => ({ total: t.total + Math.max(0, s.episodeCount), watched: t.watched + Math.min(Math.max(0, s.watched), Math.max(0, s.episodeCount)) }),
   { total: 0, watched: 0 },

@@ -6,6 +6,7 @@ import WatchlistItem from '../models/WatchlistItem.js'
 import WatchlistSettings from '../models/WatchlistSettings.js'
 import Collection from '../models/Collection.js'
 import { requireAuth } from '../middleware/auth.js'
+import { plainFields } from '../input.js'
 
 const router = Router()
 router.use(requireAuth)
@@ -27,6 +28,7 @@ router.post('/users/:userId/teardown', requireAdmin, async (req, res) => {
     }
     const { deletedCount } = await WatchlistItem.deleteMany({ profileId: req.params.userId })
     await Collection.deleteMany({ profileId: req.params.userId })
+    await WatchlistSettings.deleteMany({ profileId: req.params.userId })
     res.json({ ok: true, deleted: deletedCount })
   } catch (err) {
     res.status(500).json({ error: err.message })
@@ -72,11 +74,8 @@ router.get('/settings', async (req, res) => {
 router.put('/settings', async (req, res) => {
   try {
     const $set = {}
-    if (req.body?.movie !== undefined || req.body?.show !== undefined) {
-      $set.openDefaults = {
-        movie: pickOpenTarget(req.body?.movie),
-        show: pickOpenTarget(req.body?.show),
-      }
+    for (const kind of ['movie', 'show']) {
+      if (req.body?.[kind] !== undefined) $set[`openDefaults.${kind}`] = pickOpenTarget(req.body[kind])
     }
     if (['play', 'ask'].includes(req.body?.localOpen)) $set.localOpen = req.body.localOpen
     if (Array.isArray(req.body?.searchSources)) {
@@ -128,6 +127,16 @@ router.get('/', async (req, res) => {
     res.json(items)
   } catch (err) {
     res.status(500).json({ error: err.message })
+  }
+})
+
+router.get('/:id', async (req, res) => {
+  try {
+    const item = await WatchlistItem.findOne({ _id: req.params.id, profileId: req.profile.profileId })
+    if (!item) return res.status(404).json({ error: 'Not found' })
+    res.json(item)
+  } catch (err) {
+    res.status(400).json({ error: err.message })
   }
 })
 
@@ -194,7 +203,7 @@ router.patch('/:id', async (req, res) => {
     ).select('status completedAt').lean()
     if (!current) return res.status(404).json({ error: 'Not found' })
 
-    const patch = { ...req.body }
+    const patch = plainFields(req.body)
     delete patch._id
     delete patch.profileId
     if ('genres' in patch) patch.genres = cleanGenres(patch.genres)

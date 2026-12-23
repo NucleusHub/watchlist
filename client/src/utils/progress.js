@@ -33,6 +33,16 @@ export function remainingMinutes(item) {
   return itemRuntime(item) - watchedMinutes(item)
 }
 
+// Season lists fetched for a title marked watched start full, so saving them doesn't unwatch it.
+export const seedWatched = (seasons, status) =>
+  (status === 'completed' ? seasons.map((s) => ({ ...s, watched: s.episodeCount })) : seasons)
+
+// Whether TMDb's season list differs from the saved one; watched counts don't count.
+export function seasonsChanged(saved, fresh) {
+  const shape = (list) => JSON.stringify((list ?? []).map((s) => [s.seasonNumber, s.name, s.episodeCount]))
+  return shape(saved) !== shape(fresh)
+}
+
 export function deriveStatus(watchedEp, totalEp) {
   if (totalEp > 0 && watchedEp >= totalEp) return 'completed'
   if (watchedEp > 0) return 'watching'

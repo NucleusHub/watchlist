@@ -1,7 +1,8 @@
 import { reactive } from 'vue'
-import { updateItem } from '@/api/watchlist.js'
+import { getItem, updateItem } from '@/api/watchlist.js'
 import { searchMulti, fetchMovieDetail, fetchTvDetail, fetchWatchProviders, buildSeasonProgress } from '@/api/tmdb.js'
 import { genresFromTmdbDetail } from '@/utils/genres.js'
+import { seasonsChanged } from '@/utils/progress.js'
 
 // "Refresh details from TMDb" (Settings → Data): fills in what's missing, one title at a time.
 const state = reactive({ running: false, finished: false, cancelled: false, done: 0, total: 0, failed: 0 })
@@ -47,8 +48,12 @@ async function refreshOne(item) {
     if (!item.showRuntime && detail.number_of_episodes && detail.episode_run_time?.length) {
       patch.showRuntime = detail.number_of_episodes * detail.episode_run_time[0]
     }
-    const sp = buildSeasonProgress(detail, item.seasonProgress)
-    if (sp.length) patch.seasonProgress = sp
+    // The run takes minutes, so keep watched counts from the saved copy, not from when it started.
+    if (seasonsChanged(item.seasonProgress, buildSeasonProgress(detail))) {
+      const saved = await getItem(item._id)
+      const sp = buildSeasonProgress(detail, saved.seasonProgress)
+      if (sp.length) patch.seasonProgress = sp
+    }
   }
   if (streaming) {
     patch.watchLink = streaming.link

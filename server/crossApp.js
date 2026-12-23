@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 import WatchlistItem from './models/WatchlistItem.js'
-import { applyCommand, libraryView } from './crossAppLogic.js'
+import { applyCommand, libraryView, trimView } from './crossAppLogic.js'
 
 // Publishes the `library` view and settles markWatched / unmarkWatched commands from the inbox.
 
@@ -14,8 +14,7 @@ const views = () => db().collection('app_views')
 
 async function publishLibrary(account) {
   const items = await WatchlistItem.find({ profileId: account }).select('title type tmdbId posterUrl status seasonProgress createdAt').lean()
-  const value = libraryView(items)
-  while (value.items.length && Buffer.byteLength(JSON.stringify(value)) > MAX_VIEW_BYTES) value.items.pop()
+  const value = trimView(libraryView(items), MAX_VIEW_BYTES)
   const key = { account: String(account), clientId: APP, name: 'library' }
   const row = await views().findOne(key, { projection: { value: 1 } })
   if (row && JSON.stringify(row.value) === JSON.stringify(value)) return

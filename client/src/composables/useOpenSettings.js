@@ -91,7 +91,8 @@ async function hydrate() {
     const { openDefaults, searchSources: sources, pluginPlacements: placements, tmdbApiKey: key, accent: remote, localOpen: local } = await getSettings()
     if (typeof key === 'string') {
       tmdbApiKey.value = key
-      if (key) setTMDbKey(key)
+      // An empty one clears a key cached by another profile or removed on another device.
+      setTMDbKey(key)
     }
     // Newest pick wins, as on iOS; a browser that never picked one keeps what it shows.
     const winner = newerAccent(accent.value, remote)

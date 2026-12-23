@@ -14,6 +14,8 @@ import WatchlistItem from './models/WatchlistItem.js'
 import { republishOnWrite, startCrossApp } from './crossApp.js'
 import { appDataRouter } from './core/server/appData.js'
 import { requireAppEnabled } from './core/server/appAccess.js'
+import { requireAuth } from './middleware/auth.js'
+import { imageExtension } from './input.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const uploadsDir = path.resolve(__dirname, 'uploads')
@@ -24,14 +26,17 @@ const PORT = process.env.PORT || 3000
 app.use(cors({ origin: true, credentials: true }))
 app.use(cookieParser())
 app.use(appDataRouter({ appId: 'watchlist' }))
-app.use(express.json())
-app.use('/uploads', express.static(uploadsDir))
+// iOS inlines custom posters as data URLs, which outgrow the 100 KB default.
+app.use(express.json({ limit: '1mb' }))
+// Sandboxed so that no uploaded file, old ones included, can run script on this origin.
+app.use('/uploads', express.static(uploadsDir, {
+  setHeaders: (res) => res.set({ 'Content-Security-Policy': 'sandbox', 'X-Content-Type-Options': 'nosniff' }),
+}))
 
 const storage = multer.diskStorage({
   destination: uploadsDir,
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase()
-    cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`)
+    cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${imageExtension(file.mimetype)}`)
   },
 })
 
@@ -39,14 +44,19 @@ const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) cb(null, true)
-    else cb(new Error('Only image files are allowed'))
+    if (imageExtension(file.mimetype)) cb(null, true)
+    else cb(Object.assign(new Error('Only image files are allowed'), { status: 400 }))
   },
 })
 
-app.post('/api/upload', upload.single('image'), (req, res) => {
+app.post('/api/upload', requireAppEnabled('watchlist'), requireAuth, upload.single('image'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' })
   res.json({ url: `/uploads/${req.file.filename}` })
+})
+
+app.use('/api/upload', (err, _req, res, _next) => {
+  const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : err.status || 500
+  res.status(status).json({ error: err.message })
 })
 
 app.get('/api/watchlist/health', (_, res) => res.json({ ok: true }))

@@ -2,6 +2,7 @@
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import TemplateModal from '@core/TemplateModal.vue'
+import { pushModal, dropModal, isTopModal } from '@core/modalStack.js'
 import FavoriteHeart from '@core/FavoriteHeart.vue'
 import { Spinner, ICONS } from '@core/icons'
 import { useI18n } from '@core/useI18n.js'
@@ -9,7 +10,7 @@ import { useRegistry } from '@core/useRegistry.js'
 import { useCollections } from '@/composables/useCollections.js'
 import { useOpenSettings } from '@/composables/useOpenSettings.js'
 import { useMovieDNA } from '@/composables/useMovieDNA.js'
-import { getItems, updateOptimistic, deleteItem } from '@/api/watchlist.js'
+import { getItem, updateOptimistic, deleteItem } from '@/api/watchlist.js'
 import { fetchExtras, hasTMDbKey, logoUrl } from '@/api/tmdb.js'
 import { interestCount } from '@/movieDNA/engine.js'
 import { movieDNAUses } from '@/utils/pluginSurfaces.js'
@@ -63,8 +64,7 @@ const deleting = ref(false)
 async function load() {
   loading.value = true
   try {
-    const all = await getItems()
-    item.value = all.find((i) => i._id === props.id) || null
+    item.value = await getItem(props.id)
   } catch {
     item.value = null
   } finally {
@@ -77,8 +77,7 @@ watch(() => props.id, load, { immediate: true })
 const playHere = shallowRef(null)
 const askOpen = ref(false)
 async function reload() {
-  const all = await getItems().catch(() => [])
-  item.value = all.find((i) => i._id === props.id) ?? item.value
+  item.value = await getItem(props.id).catch(() => item.value)
 }
 
 // Trailers and TMDb's description come from TMDb; nothing without a TMDb id or key.
@@ -108,16 +107,17 @@ function setItem(updated) {
 }
 
 const close = () => closeItemSheet(router)
+const me = Symbol('item-sheet')
 const onKey = (e) => {
-  // Nested modals handle their own Escape.
-  if (e.key === 'Escape' && !document.querySelector('.tm-panel, .wl-player')) close()
+  // The player is a plugin's and handles its own Escape.
+  if (e.key === 'Escape' && isTopModal(me) && !document.querySelector('.wl-player')) close()
 }
 onMounted(() => {
-  document.body.style.overflow = 'hidden'
+  pushModal(me)
   window.addEventListener('keydown', onKey)
 })
 onBeforeUnmount(() => {
-  document.body.style.overflow = ''
+  dropModal(me)
   window.removeEventListener('keydown', onKey)
 })
 

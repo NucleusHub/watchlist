@@ -54,6 +54,6 @@
       "../core:/app/core:ro",
       "../plugins:/app/plugins:ro"
     ],
-    "healthEndpoint": "/api/health"
+    "healthEndpoint": "/api/watchlist/health"
   }
 }

@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { updateOptimistic } from '@/api/watchlist.js'
 import { searchMulti, fetchTvDetail, buildSeasonProgress } from '@/api/tmdb.js'
-import { deriveStatus } from '@/utils/progress.js'
+import { deriveStatus, seedWatched } from '@/utils/progress.js'
 import TemplateModal from '@core/TemplateModal.vue'
 import { useI18n } from '@core/useI18n.js'
 import { Icon, Spinner } from '@core/icons'
@@ -37,25 +37,22 @@ async function loadSeasons() {
   loading.value = true
   loadError.value = false
   try {
-    const results = await searchMulti(item.title)
-    const tv = results.filter((r) => r.media_type === 'tv')
-    let match = tv[0]
-    if (item.year) {
-      const exact = tv.find((r) => r.first_air_date?.slice(0, 4) === String(item.year))
-      if (exact) match = exact
+    let tmdbId = item.tmdbId
+    if (!tmdbId) {
+      const tv = (await searchMulti(item.title)).filter((r) => r.media_type === 'tv')
+      tmdbId = (tv.find((r) => item.year && r.first_air_date?.slice(0, 4) === String(item.year)) ?? tv[0])?.id
     }
-    if (match) {
-      const detail = await fetchTvDetail(match.id)
-      const built = buildSeasonProgress(detail)
+    if (tmdbId) {
+      const built = buildSeasonProgress(await fetchTvDetail(tmdbId))
       if (built.length) {
-        seasons.value = built
+        seasons.value = seedWatched(built, item.status)
         return
       }
     }
     throw new Error('no seasons')
   } catch {
     if (item.episodes) {
-      seasons.value = [{ seasonNumber: 1, name: t('watchlist.progress.allEpisodes'), episodeCount: item.episodes, watched: 0 }]
+      seasons.value = seedWatched([{ seasonNumber: 1, name: t('watchlist.progress.allEpisodes'), episodeCount: item.episodes, watched: 0 }], item.status)
     } else {
       seasons.value = []
       loadError.value = true
