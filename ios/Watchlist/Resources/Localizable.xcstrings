@@ -5345,6 +5345,16 @@
         }
       }
     },
+    "Some changes hadn't reached your account yet, so your watchlist was kept on this device." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé změny se ještě nedostaly do účtu, proto watchlist zůstal v tomto zařízení."
+          }
+        }
+      }
+    },
     "Something new: %@" : {
       "extractionState" : "stale",
       "localizations" : {

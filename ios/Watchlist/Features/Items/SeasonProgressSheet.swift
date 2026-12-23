@@ -61,7 +61,7 @@ struct SeasonProgressSheet: View {
                     id = match?["id"]?.int
                 }
                 if let id {
-                    seasons = TMDb.seasonProgress(try await tmdb.detail(id, type: .show), existing: nil)
+                    seasons = item.seeded(TMDb.seasonProgress(try await tmdb.detail(id, type: .show), existing: nil))
                     if !seasons.isEmpty { return }
                 }
             } catch {
@@ -69,7 +69,7 @@ struct SeasonProgressSheet: View {
             }
         }
         if let episodes = item.episodes, episodes > 0 {
-            seasons = [SeasonProgress(seasonNumber: 1, name: String(localized: "All episodes"), episodeCount: episodes, watched: 0)]
+            seasons = item.seeded([SeasonProgress(seasonNumber: 1, name: String(localized: "All episodes"), episodeCount: episodes, watched: 0)])
         }
     }
 

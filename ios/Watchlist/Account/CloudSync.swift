@@ -38,11 +38,9 @@ final class CloudSync {
         lastSyncedAt = Timestamp.date(state.lastSyncedAt)
         store.onLocalChange { [weak self] in self?.schedulePush() }
         auth.onSignedIn = { [weak self] mode in await self?.signedIn(mode) }
-        auth.onSignedOut = { [weak self] clean in await self?.signedOut(clean: clean) }
+        auth.onSignedOut = { [weak self] clean in await self?.signedOut(clean: clean) ?? true }
         auth.onExpired = { [weak self] in self?.reset() }
     }
-
-    var hasUnsentChanges: Bool { state.dirty }
 
     // MARK: Triggers
 
@@ -70,13 +68,17 @@ final class CloudSync {
         await syncNow()
     }
 
-    private func signedOut(clean: Bool) async {
+    /// With `clean`, the device is emptied only once everything here reached the account;
+    /// otherwise it keeps the watchlist and says so (false).
+    private func signedOut(clean: Bool) async -> Bool {
         await syncNow()
-        if clean {
+        let synced = status == .idle && !state.dirty
+        if clean && synced {
             saveBackup("before-sign-out")
             store.clearData()
         }
         reset()
+        return !clean || synced
     }
 
     /// Forget the account copy's version; the device keeps its data.
@@ -118,14 +120,16 @@ final class CloudSync {
             await running.value
             return
         }
-        let task = Task { await runOnce() }
+        // Everyone who asked waits for the repeats too: signing out must not empty the device in between.
+        let task = Task {
+            repeat {
+                again = false
+                await runOnce()
+            } while again && auth.isSignedIn
+            running = nil
+        }
         running = task
         await task.value
-        running = nil
-        if again {
-            again = false
-            await syncNow()
-        }
     }
 
     private func runOnce() async {

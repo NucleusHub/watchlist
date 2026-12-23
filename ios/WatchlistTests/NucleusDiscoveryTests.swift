@@ -16,7 +16,9 @@ final class StubProtocol: URLProtocol {
     override func stopLoading() {}
     override func startLoading() {
         do {
-            let (status, data) = try Self.handler!(request)
+            // A cancelled poll can still arrive after tearDown cleared the handler.
+            guard let handler = Self.handler else { throw URLError(.cancelled) }
+            let (status, data) = try handler(request)
             client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!,
                                 cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: data)

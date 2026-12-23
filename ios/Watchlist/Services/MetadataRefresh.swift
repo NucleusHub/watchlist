@@ -28,12 +28,11 @@ final class MetadataRefresh {
                 if Task.isCancelled { break }
                 // TMDb would only guess at titles that came from another source.
                 if var item = store.item(id), item.source == nil {
-                    let before = item.raw
+                    let before = item
                     do {
                         if try await tmdb.refresh(&item) {
-                            if item.raw != before {
-                                let raw = item.raw
-                                store.updateItem(id) { $0.raw = raw }
+                            if item.raw != before.raw {
+                                store.updateItem(id) { $0.adopt(item, since: before) }
                                 updated += 1
                             }
                         } else {

@@ -9,6 +9,9 @@ enum Backup {
         let exportedAt: Date?
     }
 
+    /// Larger files aren't read; custom posters make real backups a few megabytes at most.
+    static let maxBytes = 50_000_000
+
     enum Failure: LocalizedError {
         case notABackup
 
@@ -35,7 +38,7 @@ enum Backup {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let stamp = Timestamp.string(date).replacingOccurrences(of: ":", with: "-")
         let url = dir.appending(path: "watchlist-\(label)-\(stamp).json")
-        try data(document).write(to: url, options: .atomic)
+        try data(document).write(to: url, options: [.atomic, .completeFileProtection])
         return url
     }
 
@@ -56,7 +59,8 @@ enum Backup {
     static func replace(_ current: WatchlistDocument, with file: WatchlistDocument, at date: Date = Date()) -> WatchlistDocument {
         let at = Timestamp.string(date)
         let keep = Set(file.items.map(\.id) + file.collections.map(\.id))
-        var deleted = file.deleted
+        // Deletions the account hasn't heard of yet still have to reach it.
+        var deleted = current.deleted.merging(file.deleted) { max($0, $1) }
         for id in current.items.map(\.id) + current.collections.map(\.id) where !keep.contains(id) { deleted[id] = at }
         for id in keep { deleted[id] = nil }
         var next = file
@@ -75,7 +79,7 @@ struct BackupFile: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .json) { file in
             let url = URL.temporaryDirectory.appending(path: Backup.fileName())
-            try Backup.data(file.document).write(to: url, options: .atomic)
+            try Backup.data(file.document).write(to: url, options: [.atomic, .completeFileProtection])
             return SentTransferredFile(url)
         }
     }

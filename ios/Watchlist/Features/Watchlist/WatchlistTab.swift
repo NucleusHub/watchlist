@@ -95,13 +95,14 @@ struct WatchlistTab: View {
             }
         }
         // Titles without a value go last either way.
-        return items.sorted { a, b in
-            switch (value(a), value(b)) {
+        // Each value once: parsing dates inside the comparator is slow.
+        return items.map { (value: value($0), item: $0) }.sorted { a, b in
+            switch (a.value, b.value) {
             case let (x?, y?): return ascending ? x < y : x > y
             case (_?, nil): return true
             default: return false
             }
-        }
+        }.map(\.item)
     }
 
     var body: some View {

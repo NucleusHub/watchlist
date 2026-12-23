@@ -13,11 +13,13 @@ struct ItemEditor: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft = Item(title: "", type: .movie)
+    @State private var original = Item(title: "", type: .movie)
     @State private var loaded = false
     @State private var results: [SourceHit] = []
     @State private var searchError: String?
     @State private var searching = false
     @State private var filling = false
+    @State private var fill: Task<Void, Never>?
     @State private var picked = false
     @FocusState private var titleFocused: Bool
     @State private var photo: PhotosPickerItem?
@@ -378,13 +380,17 @@ struct ItemEditor: View {
         results = []
         filling = true
         let source = catalog.source(hit.sourceID)
-        Task {
-            var next = draft
+        fill?.cancel()
+        fill = Task {
+            let before = draft
+            var next = before
             do {
                 guard let source else { throw URLError(.unsupportedURL) }
                 try await source.fill(&next, from: hit)
-                draft = next
+                guard !Task.isCancelled else { return }
+                draft.adopt(next, since: before)
             } catch {
+                guard !Task.isCancelled else { return }
                 draft.title = hit.title
                 draft.type = hit.type
                 searchError = error.localizedDescription
@@ -409,6 +415,7 @@ struct ItemEditor: View {
         loaded = true
         if let itemID, let existing = store.item(itemID) {
             draft = existing
+            original = existing
             collections = Set(existing.collectionIds)
             picked = true
         } else {
@@ -420,9 +427,11 @@ struct ItemEditor: View {
     private func save(another: Bool) {
         if !genreText.isEmpty { addGenre() }
         var item = draft
-        item.collectionIds = store.collections.map(\.id).filter(collections.contains)
+        if Set(item.collectionIds) != collections {
+            item.collectionIds = store.collections.map(\.id).filter(collections.contains)
+        }
         if let itemID {
-            store.updateItem(itemID) { $0.raw = item.raw }
+            store.updateItem(itemID) { $0.apply(item, since: original) }
         } else {
             store.createItem(item)
         }

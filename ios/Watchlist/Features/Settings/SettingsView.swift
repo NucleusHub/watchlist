@@ -46,6 +46,8 @@ struct SettingsView: View {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             do {
+                let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                guard size <= Backup.maxBytes else { throw Backup.Failure.notABackup }
                 pendingImport = try Backup.read(Data(contentsOf: url))
             } catch {
                 Haptics.error()
@@ -158,6 +160,7 @@ struct SettingsView: View {
         switch auth.error {
         case .expired: Text("You were signed out. Sign in again to keep syncing.")
         case .offline: Text("Couldn't reach Nucleus ID. Check your connection.")
+        case .keptUnsynced: Text("Some changes hadn't reached your account yet, so your watchlist was kept on this device.")
         case .failed(let reason): Text("Sign-in failed: \(reason)")
         case .cancelled, nil: nil
         }

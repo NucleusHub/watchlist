@@ -14,6 +14,14 @@ final class CastAndCrewTests: XCTestCase {
                      photoURL: nil, wikidataID: nil, imdbID: nil, credits: credits)
     }
 
+    @MainActor
+    func testABirthdayIsTheSameDayWestOfGreenwich() {
+        setenv("TZ", "America/Los_Angeles", 1)
+        NSTimeZone.resetSystemTimeZone()
+        defer { unsetenv("TZ"); NSTimeZone.resetSystemTimeZone() }
+        XCTAssertEqual(PersonView.longDate("1963-12-18")?.contains("18"), true)
+    }
+
     func testOccupationsPutTheMainOneFirstAndSkipOneOffs() {
         let p = person(knownFor: "Acting", [
             credit(1, "A", "2001-01-01", "Dom", "Acting"), credit(2, "B", "2003-01-01", "Dom", "Acting"),

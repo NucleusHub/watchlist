@@ -210,4 +210,50 @@ final class StoreTests: XCTestCase {
         s.updateItem(movieID) { $0.playback = Playback(url: "https://example.com/m", position: 60, duration: 6000) }
         XCTAssertEqual(s.item(movieID)?.resetActions.map(\.id), ["current"])
     }
+
+    func testRefreshingDetailsKeepsEditsMadeWhileFetching() async throws {
+        let store = WatchlistStore(fileURL: nil, document: WatchlistDocument())
+        store.updateSettings { $0.tmdbApiKey = "k" }
+        var draft = Item(title: "Dune", type: .movie)
+        draft.tmdbId = 7
+        let id = try XCTUnwrap(store.createItem(draft)).id
+        let asked = DispatchSemaphore(value: 0), answer = DispatchSemaphore(value: 0)
+        StubProtocol.handler = { request in
+            guard request.url!.path.hasSuffix("/movie/7") else { return (200, Data("{}".utf8)) }
+            asked.signal()
+            _ = answer.wait(timeout: .now() + 5)
+            return (200, Data(#"{"runtime":155}"#.utf8))
+        }
+        URLProtocol.registerClass(StubProtocol.self)
+        defer { URLProtocol.unregisterClass(StubProtocol.self); StubProtocol.handler = nil }
+
+        let refresh = MetadataRefresh()
+        refresh.start(store: store)
+        var waited = 0
+        while asked.wait(timeout: .now()) != .success, waited < 500 { waited += 1; try await Task.sleep(for: .milliseconds(10)) }
+        store.updateItem(id) { $0.favorite = true; $0.status = .watching }
+        answer.signal()
+        for _ in 0..<500 where !refresh.finished { try await Task.sleep(for: .milliseconds(10)) }
+
+        XCTAssertEqual(store.item(id)?.runtime, 155)
+        XCTAssertEqual(store.item(id)?.favorite, true)
+        XCTAssertEqual(store.item(id)?.status, .watching)
+    }
+
+    func testSavingTheEditorKeepsWhatSyncedInWhileItWasOpen() throws {
+        let store = WatchlistStore(fileURL: nil, document: WatchlistDocument())
+        let id = try XCTUnwrap(store.createItem(Item(title: "Dune", type: .movie))).id
+        let opened = try XCTUnwrap(store.item(id))
+        var draft = opened
+        draft.notes = "Watch with Ada"
+        draft.status = .watching
+
+        store.updateItem(id) { $0.favorite = true; $0.status = .completed; $0.notes = "From the web" }
+        store.updateItem(id) { $0.apply(draft, since: opened) }
+
+        let saved = try XCTUnwrap(store.item(id))
+        XCTAssertEqual(saved.favorite, true, "untouched in the editor")
+        XCTAssertEqual(saved.notes, "Watch with Ada")
+        XCTAssertEqual(saved.status, .watching)
+    }
 }

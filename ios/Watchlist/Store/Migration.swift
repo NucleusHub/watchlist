@@ -85,11 +85,17 @@ struct WatchOp {
 
 @MainActor
 enum WatchOps {
+    /// Applying a tap restamps the title; its own time is kept so the next queued tap isn't taken for older.
+    private static var tapped: [String: (stamp: String?, at: Double)] = [:]
+
     /// Oldest first, and an edit made on the phone after the tap wins.
     static func apply(_ ops: [WatchOp], to store: WatchlistStore) {
         for op in ops.sorted(by: { (Timestamp.millis($0.at) ?? 0) < (Timestamp.millis($1.at) ?? 0) }) {
-            guard let item = store.item(op.itemId),
-                  (Timestamp.millis(op.at) ?? 0) > (Timestamp.millis(item.updatedAt) ?? 0) else { continue }
+            guard let item = store.item(op.itemId) else { continue }
+            let at = Timestamp.millis(op.at) ?? 0
+            let last = tapped[item.id].flatMap { $0.stamp == item.updatedAt ? $0.at : nil }
+            guard at > last ?? Timestamp.millis(item.updatedAt) ?? 0 else { continue }
+            defer { if let now = store.item(item.id) { tapped[item.id] = (now.updatedAt, at) } }
             switch op.field {
             case .favorite:
                 store.updateItem(op.itemId) { $0.favorite = op.value }

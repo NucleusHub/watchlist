@@ -175,6 +175,16 @@ struct Item: JSONRecord {
 
     init(raw: [String: JSONValue]) { self.raw = raw }
 
+    /// Takes what a slow fetch changed, leaving fields edited meanwhile alone.
+    mutating func adopt(_ fetched: Item, since before: Item) {
+        for (key, value) in fetched.raw where value != before.raw[key] && raw[key] == before.raw[key] { raw[key] = value }
+    }
+
+    /// Writes what an editor changed, keeping what synced in while it was open.
+    mutating func apply(_ edited: Item, since before: Item) {
+        for (key, value) in edited.raw where value != before.raw[key] { raw[key] = value }
+    }
+
     /// A new item with every field present, as synced documents have them.
     init(title: String, type: ItemType) {
         raw = [

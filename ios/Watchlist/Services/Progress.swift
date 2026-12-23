@@ -59,6 +59,12 @@ extension Item {
         if total > 0, watched >= total { return .completed }
         return watched > 0 ? .watching : .planned
     }
+
+    /// Season lists fetched for a show marked watched start full, so saving them doesn't unwatch it.
+    func seeded(_ seasons: [SeasonProgress]) -> [SeasonProgress] {
+        guard isCompleted else { return seasons }
+        return seasons.map { var s = $0; s.watched = s.episodeCount; return s }
+    }
 }
 
 enum PlaybackTime {

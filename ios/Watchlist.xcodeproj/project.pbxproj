@@ -16,6 +16,7 @@
 		0C529283CFF2FC703E78AEDE /* CustomCreditsEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06E84B8603EA707FE061D1C7 /* CustomCreditsEditor.swift */; };
 		0CA11CB019C3DBAC861E3A9B /* WatchlistApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DA22C87EAA2B071BECEDF3F /* WatchlistApp.swift */; };
 		0DC7B79CCA266DA95D972FA5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FDCA2AB9B47FCD5DBCCD5F44 /* Assets.xcassets */; };
+		11EC9C5D18264439989664AF /* CloudSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C671C41165EC79589490BB83 /* CloudSyncTests.swift */; };
 		13890505B800E4149B5322A5 /* CollectionCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = F177D9AC222EFC5336BBCC55 /* CollectionCover.swift */; };
 		14499CDAF0DEBE33E8ED3025 /* TrailersSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27AA4B99A79C143D756E8945 /* TrailersSection.swift */; };
 		152428ADA47510ACD478A1A6 /* ItemActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F6B878E177482751036C587 /* ItemActions.swift */; };
@@ -281,6 +282,7 @@
 		BA2A11DCDF0F8826E4696F17 /* CollectionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionDetailView.swift; sourceTree = "<group>"; };
 		BA8EFB6A6FC251B39A5686A0 /* PluginBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginBridge.swift; sourceTree = "<group>"; };
 		C3694D4CB87248FBF4D9971E /* FrameMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameMonitor.swift; sourceTree = "<group>"; };
+		C671C41165EC79589490BB83 /* CloudSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncTests.swift; sourceTree = "<group>"; };
 		C744A2903363574CB079BC79 /* MovieDNATests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovieDNATests.swift; sourceTree = "<group>"; };
 		C79D52B546CA93260B81B668 /* WatchlistWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WatchlistWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C8FD043F4FFBAFDFD77EC380 /* WatchlistDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchlistDocument.swift; sourceTree = "<group>"; };
@@ -646,6 +648,7 @@
 			children = (
 				FD8EE28A7AA1AF087DA02F51 /* ActiveServerTests.swift */,
 				26E92612DD4CB4D07D3B1C39 /* CastAndCrewTests.swift */,
+				C671C41165EC79589490BB83 /* CloudSyncTests.swift */,
 				B236BB4A5ECA1C1B4C64CA29 /* CrossAppTests.swift */,
 				D645168FC1E211DCCA176174 /* DiscoverTests.swift */,
 				7227E5F713E452DC0FCE1C98 /* HomeSectionsTests.swift */,
@@ -895,6 +898,7 @@
 			files = (
 				023966779DEADD9BE5A3A509 /* ActiveServerTests.swift in Sources */,
 				4E78ABFB6842DBC7816C01C0 /* CastAndCrewTests.swift in Sources */,
+				11EC9C5D18264439989664AF /* CloudSyncTests.swift in Sources */,
 				A93C7F5E7B593B48D0B2992D /* CrossAppTests.swift in Sources */,
 				497FC7E0C2BC65BA59D3910D /* DiscoverTests.swift in Sources */,
 				200F6B95D7CD4684895ED8D1 /* HomeSectionsTests.swift in Sources */,

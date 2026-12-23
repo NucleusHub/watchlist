@@ -141,4 +141,33 @@ final class DiscoverTests: XCTestCase {
         taste.genres["animation"] = 0.5
         XCTAssertFalse(taste.isUnwantedAnimation(card(1, ["Animation"])))
     }
+
+    @MainActor
+    func testARefreshThatFetchesNothingKeepsTheFeed() async {
+        let store = WatchlistStore(fileURL: nil, document: WatchlistDocument())
+        store.updateSettings { $0.tmdbApiKey = "k" }
+        let host = AppHost(store: store, navigator: Navigator(), registry: PluginRegistry(app: "watchlist", state: InMemoryPluginStateStore()))
+        var online = true
+        StubProtocol.handler = { request in
+            let path = request.url!.path
+            if path.contains("/genre/") { return (200, Data(#"{"genres":[]}"#.utf8)) }
+            guard online, path.contains("/trending/") else { throw URLError(.notConnectedToInternet) }
+            return (200, Data(#"{"results":[{"id":1,"media_type":"movie","title":"A","poster_path":"/a.jpg","vote_count":500}]}"#.utf8))
+        }
+        URLProtocol.registerClass(StubProtocol.self)
+        defer { URLProtocol.unregisterClass(StubProtocol.self); StubProtocol.handler = nil }
+
+        let model = DiscoverModel()
+        await model.refresh(host)
+        XCTAssertEqual(model.feed.trending.map(\.tmdbID), [1])
+
+        online = false
+        await model.refresh(host, force: true)
+        XCTAssertEqual(model.feed.trending.map(\.tmdbID), [1], "offline keeps what was there")
+        XCTAssertFalse(model.failed)
+
+        let fresh = DiscoverModel()
+        await fresh.refresh(host)
+        XCTAssertTrue(fresh.failed, "nothing at all is an error, not an endless spinner")
+    }
 }

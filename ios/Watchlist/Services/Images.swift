@@ -26,6 +26,12 @@ enum Images {
     /// Posters may be a URL or an inlined data URL.
     static func image(fromDataURL string: String) -> UIImage? {
         guard string.hasPrefix("data:"), let comma = string.firstIndex(of: ",") else { return nil }
-        return Data(base64Encoded: String(string[string.index(after: comma)...])).flatMap(UIImage.init(data:))
+        if let image = decoded.object(forKey: string as NSString) { return image }
+        let image = Data(base64Encoded: String(string[string.index(after: comma)...])).flatMap(UIImage.init(data:))
+        if let image { decoded.setObject(image, forKey: string as NSString) }
+        return image
     }
+
+    // Views ask on every redraw.
+    private static let decoded = NSCache<NSString, UIImage>()
 }
