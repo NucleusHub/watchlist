@@ -1,7 +1,8 @@
 import XCTest
 
 /// Plays files from a real server. Needs LOCAL_SERVER and LOCAL_TOKEN, and a library with Dune: Part Two, The Bear
-/// (a short S01E01 and an S01E02) and The Matrix; skipped without them.
+/// (a short S01E01 and an S01E02), The Matrix and Bullet Train (a Czech version, and an English one with Czech
+/// subtitles from the first seconds); skipped without them.
 final class LocalMediaTests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -89,6 +90,43 @@ final class LocalMediaTests: XCTestCase {
         wait(text(starting: "Resume at"))
         shoot("local-after")
         XCTAssertTrue(text(starting: "S1 E2").exists, "picks up in the second episode")
+    }
+
+    func testPicksAudioAndSubtitlesAndRemembersThem() throws {
+        try launch(["-tab", "local-media"])
+        let play = app.buttons["Play Bullet Train"], caption = app.staticTexts["player.caption"]
+        wait(play)
+        play.tap()
+        Thread.sleep(forTimeInterval: 5)
+        openTracks()
+        shoot("tracks-audio")
+        app.buttons["English"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 5)
+        openTracks()
+        wait(app.buttons["Off"])
+        XCTAssertEqual(app.keyboards.count, 0)
+        shoot("tracks-subtitles")
+        app.buttons.matching(identifier: "Czech").allElementsBoundByIndex.last?.tap()
+        wait(caption)
+        shoot("tracks-caption")
+        closePlayer()
+
+        wait(play)
+        play.tap()
+        wait(caption)
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        closePlayer()
+    }
+
+    /// The button hides like the player's controls do.
+    private func openTracks() {
+        let button = app.buttons["Audio and subtitles"]
+        for _ in 0..<4 where !button.isHittable {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+            _ = button.waitForExistence(timeout: 1.5)
+        }
+        button.tap()
+        wait(app.buttons["English"])
     }
 
     func testThePosterPlaysOrAsksAndJumpBackInReopensThePlayer() throws {

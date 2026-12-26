@@ -67,6 +67,55 @@ final class LocalMediaTests: XCTestCase {
         XCTAssertEqual(PlaybackRules.resumeAt(PluginProgress(resume: .init(position: 300, duration: 1200)), nil), 300)
     }
 
+    // MARK: Audio and subtitles
+
+    func testReadsTracksAndStillPlaysFromAnOlderServer() throws {
+        let json = #"{"url":"/s","kind":"hls","duration":7280,"subtitlesUrl":"/s/subtitles/","tracks":{"audio":[{"source":"a","index":1,"language":"cs","title":"","channels":2,"version":"CZ"},{"source":"b","index":1,"language":"en","title":"","channels":6,"version":"EN"}],"subtitles":[{"index":2,"language":"cs","title":"","forced":false,"burn":false}],"selected":{"source":"b","audio":1,"subtitle":null}}}"#
+        let tracks = try XCTUnwrap(JSONDecoder().decode(LocalStream.self, from: Data(json.utf8)).tracks)
+        XCTAssertTrue(tracks.hasChoice)
+        XCTAssertEqual(tracks.audio.map(tracks.isPlaying), [false, true])
+        XCTAssertNil(tracks.selected.subtitle)
+        XCTAssertNil(try JSONDecoder().decode(LocalStream.self, from: Data(#"{"url":"/s","kind":"file","duration":1}"#.utf8)).tracks)
+    }
+
+    func testAsksForExactTracksOrLanguages() throws {
+        func body(_ request: TrackRequest) throws -> NSDictionary {
+            try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? NSDictionary)
+        }
+        XCTAssertEqual(try body(.exact(.init(source: "a", audio: 2, subtitle: nil))), ["source": "a", "audio": 2, "subtitle": NSNull()], "off is said out loud")
+        XCTAssertEqual(try body(.languages(.init(audio: "en"))), ["languages": ["audio": "en"]])
+        XCTAssertEqual(try body(.version(source: "b", audio: 1, .init(subtitles: "cs"))), ["source": "b", "audio": 1, "languages": ["subtitles": "cs"]])
+    }
+
+    func testRemembersLanguages() {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        XCTAssertEqual(TrackLanguages.load(defaults), .init())
+        TrackLanguages(audio: "en", subtitles: "cs").save(defaults)
+        XCTAssertEqual(TrackLanguages.load(defaults), .init(audio: "en", subtitles: "cs"))
+    }
+
+    func testNamesTracksByLanguageWithDetailsOnlyWhenNeeded() {
+        let rows = TrackRow.rows([("cs", "224kbps", "CZ"), ("en", nil, "EN"), ("en", "Commentary", "EN")], locale: Locale(identifier: "en_US"))
+        XCTAssertEqual(rows, [.init(label: "Czech", detail: ""), .init(label: "English", detail: "EN"), .init(label: "English", detail: "EN · Commentary")])
+        XCTAssertEqual(TrackRow.rows([("cs", nil, nil)], locale: Locale(identifier: "cs_CZ")).first?.label, "Čeština")
+    }
+
+    func testSubtitlesShowAtTheirTime() {
+        let vtt = "WEBVTT\r\n\r\nNOTE\r\n\r\n1\r\n00:00:01.500 --> 00:00:03.000 line:90%\r\n<i>Ahoj</i>\r\nTom &amp; Jerry\r\n\r\n01:02.000 --> 01:04.000\r\n{\\an8}Nahoře\r\n\r\nbad --> worse\r\nx"
+        let captions = Captions(vtt: vtt)
+        XCTAssertEqual(captions.cues.count, 2)
+        XCTAssertEqual(captions.text(at: 1.4), "")
+        XCTAssertEqual(captions.text(at: 1.5), "Ahoj\nTom & Jerry")
+        XCTAssertEqual(captions.text(at: 3), "")
+        XCTAssertEqual(captions.text(at: 63), "Nahoře")
+    }
+
+    func testKeepsTheMomentBetweenVersionsOfDifferentSpeed() {
+        XCTAssertEqual(PlaybackRules.samePlace(3795, from: 7590, to: 7280), 3640, accuracy: 0.01)
+        XCTAssertEqual(PlaybackRules.samePlace(100, from: 1000, to: 7280), 100)
+        XCTAssertEqual(PlaybackRules.resumeAt(PluginProgress(resume: .init(position: 3795, duration: 7590)), nil, duration: 7280), 3640, accuracy: 0.01)
+    }
+
     // MARK: The library
 
     func testBrowsingFiltersSearchesAndSorts() {

@@ -1360,6 +1360,26 @@
         }
       }
     },
+    "Audio" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk"
+          }
+        }
+      }
+    },
+    "Audio and subtitles" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk a titulky"
+          }
+        }
+      }
+    },
     "Automatic" : {
       "localizations" : {
         "cs" : {
@@ -1898,6 +1918,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stránku se nepodařilo načíst"
+          }
+        }
+      }
+    },
+    "Couldn't load the subtitles" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titulky se nepodařilo načíst"
           }
         }
       }
@@ -2636,6 +2666,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pro vás"
+          }
+        }
+      }
+    },
+    "Foreign parts only" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jen cizojazyčné části"
           }
         }
       }
@@ -5518,6 +5558,16 @@
         }
       }
     },
+    "Subtitles" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titulky"
+          }
+        }
+      }
+    },
     "Swipe between pages" : {
       "localizations" : {
         "cs" : {
@@ -6319,6 +6369,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zpět"
+          }
+        }
+      }
+    },
+    "Unknown language" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neznámý jazyk"
           }
         }
       }
